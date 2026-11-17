@@ -10,6 +10,9 @@ import { StockMovementsPage } from "@/features/inventory/pages/StockMovementsPag
 import { OrdersPage } from "@/features/orders/pages/OrdersPage";
 import { CreateOrderPage } from "@/features/orders/pages/CreateOrderPage";
 import { OrderWorkspacePage } from "@/features/orders/pages/OrderWorkspacePage";
+import { UsersPage } from "@/features/users/pages/UsersPage";
+import { ServicesPage } from "@/features/services/pages/ServicesPage";
+import { ServicesReportPage } from "@/features/reports/pages/ServicesReportPage";
 
 export const routes: RouteObject[] = [
   {
@@ -58,6 +61,18 @@ export const routes: RouteObject[] = [
           {
             path: "clients",
             element: <ClientsPage />,
+          },
+          {
+            path: "users",
+            element: <UsersPage />,
+          },
+          {
+            path: "services",
+            element: <ServicesPage />,
+          },
+          {
+            path: "reports",
+            element: <ServicesReportPage />,
           },
           {
             path: "inventory",

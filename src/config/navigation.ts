@@ -1,4 +1,12 @@
-import { ClipboardList, Users, Package, Home } from "lucide-react";
+import {
+  ClipboardList,
+  Users,
+  Package,
+  Home,
+  ShieldCheck,
+  Wrench,
+  BarChart3,
+} from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
 
@@ -54,11 +62,21 @@ export const mainNavigation: NavItem[] = [
       },
     ],
   },
-  /* {
+  {
+    title: "Usuarios",
+    url: "/admin/users",
+    icon: ShieldCheck,
+  },
+  {
     title: "Servicios",
     url: "/admin/services",
     icon: Wrench,
-  }, */
+  },
+  {
+    title: "Reportes",
+    url: "/admin/reports",
+    icon: BarChart3,
+  },
   /* {
     title: "Agenda",
     url: "/admin/agenda",
