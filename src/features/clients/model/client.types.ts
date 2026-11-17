@@ -1,6 +1,6 @@
 import type { Pagination } from "@/types/api.types";
 
-export interface Vehicle {
+export interface ClientVehicle {
   id: number;
   clientId: number;
   plate: string;
@@ -8,8 +8,6 @@ export interface Vehicle {
   year: number | null;
   color: string | null;
   active: boolean;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface Client {
@@ -18,7 +16,7 @@ export interface Client {
   phone: string;
   email: string | null;
   active: boolean;
-  vehicles?: Vehicle[];
+  vehicles?: ClientVehicle[];
   createdAt: string;
   updatedAt: string;
 }

@@ -90,9 +90,7 @@ export const ClientsPage = () => {
         open={dialogs.isViewOpen}
         client={page.detailQuery.data}
         isLoading={page.detailQuery.isLoading}
-        onEdit={() => {
-          dialogs.close();
-        }}
+        onEdit={dialogs.openEdit}
         onClose={dialogs.close}
       />
       <ConfirmDialog

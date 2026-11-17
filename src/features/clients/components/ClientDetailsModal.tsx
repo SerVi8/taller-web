@@ -13,7 +13,7 @@ type Props = {
   open: boolean;
   client?: Client;
   isLoading?: boolean;
-  onEdit: () => void;
+  onEdit: (client: Client) => void;
   onClose: () => void;
 };
 
@@ -77,7 +77,7 @@ export const ClientDetailsModal: FC<Props> = ({
             )}
           </section>
           <div className="flex justify-end">
-            <Button onClick={onEdit}>Editar información</Button>
+            <Button onClick={() => onEdit(client)}>Editar información</Button>
           </div>
         </div>
       )}
