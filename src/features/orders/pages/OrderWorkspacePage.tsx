@@ -2,14 +2,17 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
-   Ban,
+  ArrowRight,
+  Ban,
   CheckCircle2,
+  ClipboardCheck,
   FileText,
   Pencil,
   Play,
   Plus,
   Printer,
   Save,
+  Stethoscope,
   Trash2,
   X,
 } from "lucide-react";
@@ -30,6 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { ProductPicker } from "@/features/inventory/components/ProductPicker";
+import { ServicePicker } from "@/features/services/components/ServicePicker";
 import { formatMoney } from "@/lib/utils";
 import { getApiErrorMessage } from "@/lib/http/get-api-error-message";
 import { useOrder } from "../hooks/use-order-queries";
@@ -39,6 +43,7 @@ import type {
   WorkOrderServiceItem,
 } from "../model/order.types";
 import { OrderStatusBadge } from "../components/OrderStatusBadge";
+import { OrderProgressBar } from "../components/OrderProgressBar";
 import {
   OrderReportContent,
   OrderReportModal,
@@ -67,6 +72,7 @@ export const OrderWorkspacePage = () => {
   const [discount, setDiscount] = useState("0");
 
   // Estado para agregar nuevo servicio
+  const [srvServiceId, setSrvServiceId] = useState<number | null>(null);
   const [srvTitle, setSrvTitle] = useState("");
   const [srvDesc, setSrvDesc] = useState("");
   const [srvPrice, setSrvPrice] = useState("");
@@ -137,12 +143,14 @@ export const OrderWorkspacePage = () => {
     e.preventDefault();
     if (!srvDesc.trim()) return;
     const ok = await commands.addService(order.id, {
+      serviceId: srvServiceId,
       title: srvTitle.trim() || null,
       description: srvDesc.trim(),
       price: Number(srvPrice) || 0,
       complete: false,
     });
     if (ok) {
+      setSrvServiceId(null);
       setSrvTitle("");
       setSrvDesc("");
       setSrvPrice("");
@@ -221,17 +229,34 @@ export const OrderWorkspacePage = () => {
               <FileText className="size-4" /> Vista informe
             </Button>
 
-            {(order.status === "open" || order.status === "price") && (
+            {order.status === "open" && (
               <Button
-                variant="secondary"
-                disabled={commands.isStarting}
-                onClick={() => commands.startOrder(order.id)}
+                disabled={commands.isDiagnosing}
+                onClick={() => commands.diagnoseOrder(order.id)}
               >
-                <Play className="size-4" /> Iniciar trabajo
+                <Stethoscope className="size-4" /> Pasar a diagnóstico
               </Button>
             )}
 
-            {(order.status === "open" || order.status === "in_progress") && (
+            {order.status === "diagnosis" && (
+              <Button
+                disabled={commands.isQuoting}
+                onClick={() => commands.quoteOrder(order.id)}
+              >
+                <ArrowRight className="size-4" /> Pasar a presupuesto
+              </Button>
+            )}
+
+            {(order.status === "pending_approval" || order.status === "price") && (
+              <Button
+                disabled={commands.isStarting}
+                onClick={() => commands.startOrder(order.id)}
+              >
+                <ClipboardCheck className="size-4" /> Aprobar e iniciar trabajo
+              </Button>
+            )}
+
+            {order.status === "in_progress" && (
               <Button onClick={() => setIsCompleteModalOpen(true)}>
                 <CheckCircle2 className="size-4" /> Completar orden
               </Button>
@@ -248,6 +273,8 @@ export const OrderWorkspacePage = () => {
           </div>
         }
       />
+
+      <OrderProgressBar status={order.status} />
 
       {/* Si la orden ya está cerrada o cancelada, se muestra directamente en formato Informe */}
       {isClosed ? (
@@ -312,6 +339,81 @@ export const OrderWorkspacePage = () => {
             </CardContent>
           </Card>
 
+          {/* Guía de la etapa actual */}
+          <Card size="sm" className="border-primary/30 bg-primary/5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-sm">
+                {order.status === "open" && (
+                  <p>
+                    <span className="font-semibold">Etapa 1 · Creación:</span>{" "}
+                    Orden registrada. Pasa a <strong>Diagnóstico</strong> para
+                    que el técnico evalúe el vehículo.
+                  </p>
+                )}
+                {order.status === "diagnosis" && (
+                  <p>
+                    <span className="font-semibold">
+                      Etapa 2 · Diagnóstico:
+                    </span>{" "}
+                    Registra el diagnóstico técnico y observaciones, luego pasa
+                    a <strong>Presupuesto</strong>.
+                  </p>
+                )}
+                {(order.status === "pending_approval" ||
+                  order.status === "price") && (
+                  <p>
+                    <span className="font-semibold">
+                      Etapa 3 · Presupuesto y aprobación:
+                    </span>{" "}
+                    Agrega los servicios a realizar y productos a utilizar. El{" "}
+                    <strong>cliente debe aprobar</strong> el presupuesto antes
+                    de empezar a trabajar.
+                  </p>
+                )}
+                {order.status === "in_progress" && (
+                  <p>
+                    <span className="font-semibold">Etapa 4 · Trabajando:</span>{" "}
+                    Marca los servicios conforme se realicen y completa la orden
+                    al finalizar.
+                  </p>
+                )}
+              </div>
+              {order.status === "open" && (
+                <Button
+                  size="sm"
+                  disabled={commands.isDiagnosing}
+                  onClick={() => commands.diagnoseOrder(order.id)}
+                >
+                  <Stethoscope className="size-4" /> Pasar a diagnóstico
+                </Button>
+              )}
+              {order.status === "diagnosis" && (
+                <Button
+                  size="sm"
+                  disabled={commands.isQuoting}
+                  onClick={() => commands.quoteOrder(order.id)}
+                >
+                  <ArrowRight className="size-4" /> Pasar a presupuesto
+                </Button>
+              )}
+              {(order.status === "pending_approval" ||
+                order.status === "price") && (
+                <Button
+                  size="sm"
+                  disabled={commands.isStarting}
+                  onClick={() => commands.startOrder(order.id)}
+                >
+                  <Play className="size-4" /> Cliente aprobó · Iniciar trabajo
+                </Button>
+              )}
+              {order.status === "in_progress" && (
+                <Button size="sm" onClick={() => setIsCompleteModalOpen(true)}>
+                  <CheckCircle2 className="size-4" /> Completar orden
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Columna izquierda: Servicios e Ítems */}
             <div className="space-y-6 lg:col-span-7">
@@ -328,6 +430,27 @@ export const OrderWorkspacePage = () => {
                     onSubmit={handleAddService}
                     className="grid grid-cols-12 items-end gap-2 rounded-lg border bg-muted/20 p-3"
                   >
+                    <div className="col-span-12">
+                      <Field>
+                        <FieldLabel>Servicio del catálogo (opcional)</FieldLabel>
+                        <ServicePicker
+                          value={srvServiceId}
+                          onChange={(service) => {
+                            if (service) {
+                              setSrvServiceId(service.id);
+                              setSrvTitle(service.name);
+                              setSrvDesc(service.description || service.name);
+                              setSrvPrice(String(Number(service.defaultPrice)));
+                            } else {
+                              setSrvServiceId(null);
+                              setSrvTitle("");
+                              setSrvDesc("");
+                              setSrvPrice("");
+                            }
+                          }}
+                        />
+                      </Field>
+                    </div>
                     <div className="col-span-12 sm:col-span-3">
                       <Field>
                         <FieldLabel>Título</FieldLabel>

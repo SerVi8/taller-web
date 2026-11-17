@@ -41,6 +41,34 @@ export function useUpdateOrder() {
   });
 }
 
+export function useDiagnoseOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => orderApi.diagnose(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: orderKeys.details() }),
+        queryClient.invalidateQueries({ queryKey: orderKeys.lists() }),
+      ]);
+    },
+  });
+}
+
+export function useQuoteOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => orderApi.quote(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: orderKeys.details() }),
+        queryClient.invalidateQueries({ queryKey: orderKeys.lists() }),
+      ]);
+    },
+  });
+}
+
 export function useStartOrder() {
   const queryClient = useQueryClient();
 

@@ -10,7 +10,10 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FormActions } from "@/components/forms/FormAction";
-import type { Client, Vehicle } from "@/features/clients/model/client.types";
+import type {
+  Client,
+  ClientVehicle,
+} from "@/features/clients/model/client.types";
 import { useUpdateClient } from "@/features/clients/hooks/use-client-mutations";
 import { toastError, toastSuccess } from "@/lib/feedback/toast";
 import { getApiErrorMessage } from "@/lib/http/get-api-error-message";
@@ -19,7 +22,7 @@ interface QuickAddVehicleModalProps {
   open: boolean;
   client: Client | undefined;
   onClose: () => void;
-  onVehicleCreated: (vehicle: Vehicle, updatedClient: Client) => void;
+  onVehicleCreated: (vehicle: ClientVehicle, updatedClient: Client) => void;
 }
 
 export const QuickAddVehicleModal: FC<QuickAddVehicleModalProps> = ({
@@ -91,9 +94,8 @@ export const QuickAddVehicleModal: FC<QuickAddVehicleModalProps> = ({
       });
 
       const createdVehicle =
-        updated.vehicles?.find(
-          (v) => v.plate.toUpperCase() === cleanPlate,
-        ) ?? updated.vehicles?.[updated.vehicles.length - 1];
+        updated.vehicles?.find((v) => v.plate.toUpperCase() === cleanPlate) ??
+        updated.vehicles?.[updated.vehicles.length - 1];
 
       toastSuccess(`Vehículo ${cleanPlate} agregado a ${client.name}.`);
       resetForm();
@@ -128,9 +130,7 @@ export const QuickAddVehicleModal: FC<QuickAddVehicleModalProps> = ({
               placeholder="Ej. 1234ABC"
               maxLength={15}
             />
-            {plateError && (
-              <FieldError errors={[{ message: plateError }]} />
-            )}
+            {plateError && <FieldError errors={[{ message: plateError }]} />}
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field>

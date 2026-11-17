@@ -26,6 +26,12 @@ export const orderApi = {
   update: async (id: number, data: UpdateWorkOrderInput): Promise<WorkOrder> =>
     (await api.patch<WorkOrder>(`${ordersUrl}/${id}`, data)).data,
 
+  diagnose: async (id: number): Promise<WorkOrder> =>
+    (await api.post<WorkOrder>(`${ordersUrl}/${id}/diagnose`)).data,
+
+  quote: async (id: number): Promise<WorkOrder> =>
+    (await api.post<WorkOrder>(`${ordersUrl}/${id}/quote`)).data,
+
   start: async (id: number): Promise<WorkOrder> =>
     (await api.post<WorkOrder>(`${ordersUrl}/${id}/start`)).data,
 

@@ -1,10 +1,15 @@
 import type { Pagination } from "@/types/api.types";
-import type { Client, Vehicle } from "@/features/clients/model/client.types";
+import type {
+  Client,
+  ClientVehicle,
+} from "@/features/clients/model/client.types";
 import type { Product } from "@/features/inventory/model/product.types";
 
 export const WORK_ORDER_STATUSES = [
-  "price",
   "open",
+  "diagnosis",
+  "pending_approval",
+  "price",
   "in_progress",
   "completed",
   "cancelled",
@@ -13,10 +18,12 @@ export const WORK_ORDER_STATUSES = [
 export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
 
 export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
+  open: "En creación",
+  diagnosis: "Diagnóstico",
+  pending_approval: "Por aprobar",
   price: "Cotización",
-  open: "Abierta",
-  in_progress: "En progreso",
-  completed: "Completada",
+  in_progress: "Trabajando",
+  completed: "Terminado",
   cancelled: "Cancelada",
 };
 
@@ -62,7 +69,7 @@ export interface WorkOrder {
   createdAt: string;
   updatedAt: string;
   client?: Client;
-  vehicle?: Vehicle;
+  vehicle?: ClientVehicle;
   services?: WorkOrderServiceItem[];
   items?: WorkOrderProductItem[];
 }
@@ -82,6 +89,7 @@ export interface WorkOrdersResponse {
 }
 
 export interface CreateOrderServiceInput {
+  serviceId?: number | null;
   title?: string | null;
   description: string;
   price: number;

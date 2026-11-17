@@ -9,7 +9,7 @@ import { Pagination } from "@/components/common/DataTable/Pagination";
 import { getApiErrorMessage } from "@/lib/http/get-api-error-message";
 import { useOrdersPage } from "../hooks/useOrdersPage";
 import { OrdersFilter } from "../components/OrdersFilter";
-import { OrdersTable } from "../components/OrdersTable";
+import { OrdersCardList } from "../components/OrdersCardList";
 import { OrderReportModal } from "../components/OrderReportModal";
 
 export const OrdersPage = () => {
@@ -78,7 +78,7 @@ export const OrdersPage = () => {
         />
       ) : (
         <>
-          <OrdersTable
+          <OrdersCardList
             orders={orders.data}
             onViewReport={(order) => dialogs.openView(order)}
             onOpenWorkspace={(order) => navigate(`/admin/orders/${order.code}`)}

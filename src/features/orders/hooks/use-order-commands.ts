@@ -15,6 +15,8 @@ import {
   useCancelOrder,
   useCompleteOrder,
   useCreateOrder,
+  useDiagnoseOrder,
+  useQuoteOrder,
   useRemoveOrderItem,
   useRemoveOrderService,
   useStartOrder,
@@ -26,6 +28,8 @@ import {
 export function useOrderCommands() {
   const createMutation = useCreateOrder();
   const updateMutation = useUpdateOrder();
+  const diagnoseMutation = useDiagnoseOrder();
+  const quoteMutation = useQuoteOrder();
   const startMutation = useStartOrder();
   const completeMutation = useCompleteOrder();
   const cancelMutation = useCancelOrder();
@@ -62,13 +66,39 @@ export function useOrderCommands() {
     }
   };
 
+  const diagnoseOrder = async (id: number) => {
+    try {
+      await diagnoseMutation.mutateAsync(id);
+      toastSuccess("Orden enviada a etapa de diagnóstico.");
+      return true;
+    } catch (error) {
+      toastError(
+        getApiErrorMessage(error, "No se pudo pasar la orden a diagnóstico."),
+      );
+      return false;
+    }
+  };
+
+  const quoteOrder = async (id: number) => {
+    try {
+      await quoteMutation.mutateAsync(id);
+      toastSuccess("Orden enviada a presupuesto para aprobación del cliente.");
+      return true;
+    } catch (error) {
+      toastError(
+        getApiErrorMessage(error, "No se pudo pasar la orden a presupuesto."),
+      );
+      return false;
+    }
+  };
+
   const startOrder = async (id: number) => {
     try {
       await startMutation.mutateAsync(id);
-      toastSuccess("Orden puesta en progreso.");
+      toastSuccess("Presupuesto aprobado. Trabajo iniciado.");
       return true;
     } catch (error) {
-      toastError(getApiErrorMessage(error, "No se pudo iniciar la orden."));
+      toastError(getApiErrorMessage(error, "No se pudo iniciar el trabajo."));
       return false;
     }
   };
@@ -176,6 +206,8 @@ export function useOrderCommands() {
   return {
     createOrder,
     updateOrder,
+    diagnoseOrder,
+    quoteOrder,
     startOrder,
     completeOrder,
     cancelOrder,
@@ -187,6 +219,8 @@ export function useOrderCommands() {
     removeItem,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
+    isDiagnosing: diagnoseMutation.isPending,
+    isQuoting: quoteMutation.isPending,
     isStarting: startMutation.isPending,
     isCompleting: completeMutation.isPending,
     isCancelling: cancelMutation.isPending,

@@ -6,9 +6,13 @@ import {
 import { cn } from "@/lib/utils";
 
 const statusStyles: Record<WorkOrderStatus, string> = {
+  open: "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30",
+  diagnosis:
+    "bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30",
+  pending_approval:
+    "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
   price:
     "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
-  open: "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30",
   in_progress:
     "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30",
   completed:
