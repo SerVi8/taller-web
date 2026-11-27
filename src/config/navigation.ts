@@ -1,6 +1,7 @@
 import {
   ClipboardList,
   Users,
+  Car,
   Package,
   Home,
   ShieldCheck,
@@ -43,11 +44,11 @@ export const mainNavigation: NavItem[] = [
     url: "/admin/clients",
     icon: Users,
   },
-  /* {
+  {
     title: "Vehículos",
     url: "/admin/vehicles",
     icon: Car,
-  }, */
+  },
   {
     title: "Inventario",
     icon: Package,
@@ -74,8 +75,17 @@ export const mainNavigation: NavItem[] = [
   },
   {
     title: "Reportes",
-    url: "/admin/reports",
     icon: BarChart3,
+    items: [
+      {
+        title: "Ingresos y ganancias",
+        url: "/admin/reports/income",
+      },
+      {
+        title: "Servicios más usados",
+        url: "/admin/reports/services",
+      },
+    ],
   },
   /* {
     title: "Agenda",

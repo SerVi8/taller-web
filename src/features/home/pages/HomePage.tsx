@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  Car,
   ClipboardList,
   Compass,
   Package,
@@ -104,6 +105,25 @@ export const HomePage = () => {
                 <p className="font-medium">Órdenes de Trabajo</p>
                 <p className="text-xs text-muted-foreground">
                   Ver listado, filtrar estados y gestionar órdenes activas.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="size-4 text-muted-foreground" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/admin/vehicles")}
+            className="flex items-center justify-between rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/50"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="flex size-10 items-center justify-center rounded-lg border bg-background">
+                <Car className="size-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-medium">Historial Clínico por Placa</p>
+                <p className="text-xs text-muted-foreground">
+                  Buscar un vehículo por matrícula y revisar todas sus intervenciones.
                 </p>
               </div>
             </div>

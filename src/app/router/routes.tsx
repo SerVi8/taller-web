@@ -13,6 +13,9 @@ import { OrderWorkspacePage } from "@/features/orders/pages/OrderWorkspacePage";
 import { UsersPage } from "@/features/users/pages/UsersPage";
 import { ServicesPage } from "@/features/services/pages/ServicesPage";
 import { ServicesReportPage } from "@/features/reports/pages/ServicesReportPage";
+import { IncomeReportPage } from "@/features/reports/pages/IncomeReportPage";
+import { VehiclesPage } from "@/features/vehicles/pages/VehiclesPage";
+import { VehicleClinicalPage } from "@/features/vehicles/pages/VehicleClinicalPage";
 
 export const routes: RouteObject[] = [
   {
@@ -63,6 +66,19 @@ export const routes: RouteObject[] = [
             element: <ClientsPage />,
           },
           {
+            path: "vehicles",
+            children: [
+              {
+                index: true,
+                element: <VehiclesPage />,
+              },
+              {
+                path: ":plate",
+                element: <VehicleClinicalPage />,
+              },
+            ],
+          },
+          {
             path: "users",
             element: <UsersPage />,
           },
@@ -72,7 +88,20 @@ export const routes: RouteObject[] = [
           },
           {
             path: "reports",
-            element: <ServicesReportPage />,
+            children: [
+              {
+                index: true,
+                element: <Navigate to="income" replace />,
+              },
+              {
+                path: "income",
+                element: <IncomeReportPage />,
+              },
+              {
+                path: "services",
+                element: <ServicesReportPage />,
+              },
+            ],
           },
           {
             path: "inventory",
