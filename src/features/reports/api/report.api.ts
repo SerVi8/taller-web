@@ -1,5 +1,7 @@
 import { api } from "@/lib/http/api-client";
 import type {
+  IncomeReportFilters,
+  IncomeReportResponse,
   TopServicesFilters,
   TopServicesReportResponse,
 } from "../model/report.types";
@@ -16,6 +18,19 @@ export const reportApi = {
           ...(filters.from ? { from: filters.from } : {}),
           ...(filters.to ? { to: filters.to } : {}),
           ...(filters.limit ? { limit: filters.limit } : {}),
+        },
+      })
+    ).data,
+
+  getIncomeReport: async (
+    filters: IncomeReportFilters,
+  ): Promise<IncomeReportResponse> =>
+    (
+      await api.get<IncomeReportResponse>(`${reportsUrl}/income`, {
+        params: {
+          ...(filters.from ? { from: filters.from } : {}),
+          ...(filters.to ? { to: filters.to } : {}),
+          groupBy: filters.groupBy,
         },
       })
     ).data,
