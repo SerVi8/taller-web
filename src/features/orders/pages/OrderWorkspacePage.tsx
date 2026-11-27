@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
+import { useState, type FC } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   Ban,
+  Car,
   CheckCircle2,
   ClipboardCheck,
   FileText,
+  PauseCircle,
   Pencil,
   Play,
   Plus,
   Printer,
+  RotateCcw,
   Save,
   Stethoscope,
   Trash2,
@@ -38,9 +41,12 @@ import { formatMoney } from "@/lib/utils";
 import { getApiErrorMessage } from "@/lib/http/get-api-error-message";
 import { useOrder } from "../hooks/use-order-queries";
 import { useOrderCommands } from "../hooks/use-order-commands";
-import type {
-  WorkOrderProductItem,
-  WorkOrderServiceItem,
+import {
+  isOrderClosed,
+  type UpdateWorkOrderInput,
+  type WorkOrder,
+  type WorkOrderProductItem,
+  type WorkOrderServiceItem,
 } from "../model/order.types";
 import { OrderStatusBadge } from "../components/OrderStatusBadge";
 import { OrderProgressBar } from "../components/OrderProgressBar";
@@ -48,10 +54,102 @@ import {
   OrderReportContent,
   OrderReportModal,
 } from "../components/OrderReportModal";
+import { printWorkOrderSheet } from "../utils/print-order-sheet";
 import {
   CancelOrderModal,
   CompleteOrderModal,
+  TransitionNoteModal,
 } from "../components/OrderStatusModals";
+import { OrderStatusTimeline } from "../components/OrderStatusTimeline";
+
+type PendingTransitionAction =
+  | "diagnose"
+  | "return_diagnosis"
+  | "quote"
+  | "re_quote"
+  | "start"
+  | "resume"
+  | "wait_parts"
+  | "deliver";
+
+const TRANSITION_MODAL_CONFIG: Record<
+  PendingTransitionAction,
+  {
+    title: string;
+    description: string;
+    noteLabel: string;
+    notePlaceholder: string;
+    confirmLabel: string;
+    requireNote?: boolean;
+  }
+> = {
+  diagnose: {
+    title: "Pasar a etapa de diagnóstico",
+    description:
+      "El vehículo ingresará a revisión técnica para identificar fallas y requerimientos.",
+    noteLabel: "Observación inicial (opcional)",
+    notePlaceholder: "Ej. Asignado a revisión de tren delantero...",
+    confirmLabel: "Pasar a diagnóstico",
+  },
+  return_diagnosis: {
+    title: "Volver a etapa de diagnóstico",
+    description:
+      "La orden regresará a diagnóstico para ajustar la evaluación técnica o el presupuesto.",
+    noteLabel: "Motivo del ajuste (opcional)",
+    notePlaceholder: "Ej. El cliente solicitó revisar otro ruido adicional...",
+    confirmLabel: "Volver a diagnóstico",
+  },
+  quote: {
+    title: "Enviar a presupuesto por aprobar",
+    description:
+      "La orden quedará pendiente de aprobación del cliente antes de iniciar la reparación.",
+    noteLabel: "Nota del presupuesto (opcional)",
+    notePlaceholder: "Ej. Proforma enviada por WhatsApp al cliente...",
+    confirmLabel: "Pasar a presupuesto",
+  },
+  re_quote: {
+    title: "Actualizar presupuesto con el cliente",
+    description:
+      "Pausa la ejecución hasta que el cliente apruebe los cambios o repuestos adicionales.",
+    noteLabel: "Motivo del ajuste de presupuesto (opcional)",
+    notePlaceholder: "Ej. Se detectó desgaste adicional en discos de freno...",
+    confirmLabel: "Solicitar nueva aprobación",
+  },
+  start: {
+    title: "Aprobar presupuesto e iniciar trabajo",
+    description:
+      "Registra la conformidad del cliente para comenzar los trabajos en el taller.",
+    noteLabel: "Detalle de aprobación (opcional)",
+    notePlaceholder:
+      "Ej. Cliente aprobó presupuesto presencialmente / por WhatsApp...",
+    confirmLabel: "Aprobar e iniciar",
+  },
+  resume: {
+    title: "Reanudar trabajo en taller",
+    description:
+      "Los repuestos ya están disponibles y se retoma la ejecución de la orden.",
+    noteLabel: "Nota de reanudación (opcional)",
+    notePlaceholder: "Ej. Llegaron los repuestos solicitados, se retoma...",
+    confirmLabel: "Reanudar trabajo",
+  },
+  wait_parts: {
+    title: "Pausar por espera de repuestos",
+    description:
+      "Indica qué repuesto o insumo falta para dejar constancia en el historial de la orden.",
+    noteLabel: "Repuestos pendientes *",
+    notePlaceholder: "Ej. Esperando pastillas de freno traseras...",
+    confirmLabel: "Pausar orden",
+    requireNote: true,
+  },
+  deliver: {
+    title: "Registrar entrega del vehículo",
+    description:
+      "Confirma que el propietario retiró el vehículo conforme, cerrando el ciclo de la orden.",
+    noteLabel: "Nota de entrega (opcional)",
+    notePlaceholder: "Ej. Vehículo entregado conforme al titular...",
+    confirmLabel: "Confirmar entrega",
+  },
+};
 
 export const OrderWorkspacePage = () => {
   const { code } = useParams<{ code: string }>();
@@ -63,13 +161,8 @@ export const OrderWorkspacePage = () => {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
-
-  // Estado para formulario de notas / descuento de la orden
-  const [complaint, setComplaint] = useState("");
-  const [diagnosis, setDiagnosis] = useState("");
-  const [observations, setObservations] = useState("");
-  const [recommendations, setRecommendations] = useState("");
-  const [discount, setDiscount] = useState("0");
+  const [pendingTransition, setPendingTransition] =
+    useState<PendingTransitionAction | null>(null);
 
   // Estado para agregar nuevo servicio
   const [srvServiceId, setSrvServiceId] = useState<number | null>(null);
@@ -95,16 +188,6 @@ export const OrderWorkspacePage = () => {
 
   const order = orderQuery.data;
 
-  useEffect(() => {
-    if (order) {
-      setComplaint(order.complaint ?? "");
-      setDiagnosis(order.diagnosis ?? "");
-      setObservations(order.observations ?? "");
-      setRecommendations(order.recommendations ?? "");
-      setDiscount(String(Number(order.discount ?? 0)));
-    }
-  }, [order]);
-
   if (orderQuery.isLoading) {
     return <LoadingState message="Cargando orden de trabajo..." />;
   }
@@ -122,21 +205,46 @@ export const OrderWorkspacePage = () => {
     );
   }
 
-  const isClosed =
-    order.status === "completed" || order.status === "cancelled";
+  const isClosed = isOrderClosed(order.status);
 
   const services = order.services ?? [];
   const items = order.items ?? [];
 
-  const handleSaveOrderDetails = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await commands.updateOrder(order.id, {
-      complaint: complaint.trim(),
-      diagnosis: diagnosis.trim() || null,
-      observations: observations.trim() || null,
-      recommendations: recommendations.trim() || null,
-      discount: Number(discount) || 0,
-    });
+  const isTransitionSubmitting =
+    commands.isDiagnosing ||
+    commands.isQuoting ||
+    commands.isStarting ||
+    commands.isWaitingParts ||
+    commands.isDelivering;
+
+  const handleConfirmTransition = async (note: string | null) => {
+    if (!pendingTransition) return;
+    let ok = false;
+
+    switch (pendingTransition) {
+      case "diagnose":
+      case "return_diagnosis":
+        ok = await commands.diagnoseOrder(order.id, note);
+        break;
+      case "quote":
+      case "re_quote":
+        ok = await commands.quoteOrder(order.id, note);
+        break;
+      case "start":
+      case "resume":
+        ok = await commands.startOrder(order.id, note);
+        break;
+      case "wait_parts":
+        ok = await commands.waitPartsOrder(order.id, note);
+        break;
+      case "deliver":
+        ok = await commands.deliverOrder(order.id, note);
+        break;
+    }
+
+    if (ok) {
+      setPendingTransition(null);
+    }
   };
 
   const handleAddService = async (e: React.FormEvent) => {
@@ -167,7 +275,6 @@ export const OrderWorkspacePage = () => {
   const handleSaveEditService = async (serviceId: number) => {
     if (!editSrvDesc.trim()) return;
     const ok = await commands.updateService(order.id, serviceId, {
-      title: editSrvTitle.trim() || null,
       description: editSrvDesc.trim(),
       price: Number(editSrvPrice) || 0,
     });
@@ -208,6 +315,10 @@ export const OrderWorkspacePage = () => {
     if (ok) setEditingItemId(null);
   };
 
+  const modalConfig = pendingTransition
+    ? TRANSITION_MODAL_CONFIG[pendingTransition]
+    : null;
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -226,39 +337,102 @@ export const OrderWorkspacePage = () => {
               variant="outline"
               onClick={() => setIsReportModalOpen(true)}
             >
-              <FileText className="size-4" /> Vista informe
+              <FileText className="size-4" /> Vista PDF / Proforma
             </Button>
 
             {order.status === "open" && (
-              <Button
-                disabled={commands.isDiagnosing}
-                onClick={() => commands.diagnoseOrder(order.id)}
-              >
-                <Stethoscope className="size-4" /> Pasar a diagnóstico
-              </Button>
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("start")}
+                >
+                  <Play className="size-4" /> Iniciar directo
+                </Button>
+                <Button
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("diagnose")}
+                >
+                  <Stethoscope className="size-4" /> Pasar a diagnóstico
+                </Button>
+              </>
             )}
 
             {order.status === "diagnosis" && (
-              <Button
-                disabled={commands.isQuoting}
-                onClick={() => commands.quoteOrder(order.id)}
-              >
-                <ArrowRight className="size-4" /> Pasar a presupuesto
-              </Button>
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("start")}
+                >
+                  <Play className="size-4" /> Iniciar trabajo
+                </Button>
+                <Button
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("quote")}
+                >
+                  <ArrowRight className="size-4" /> Pasar a presupuesto
+                </Button>
+              </>
             )}
 
-            {(order.status === "pending_approval" || order.status === "price") && (
-              <Button
-                disabled={commands.isStarting}
-                onClick={() => commands.startOrder(order.id)}
-              >
-                <ClipboardCheck className="size-4" /> Aprobar e iniciar trabajo
-              </Button>
+            {order.status === "pending_approval" && (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("return_diagnosis")}
+                >
+                  <RotateCcw className="size-4" /> Volver a diagnóstico
+                </Button>
+                <Button
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("start")}
+                >
+                  <ClipboardCheck className="size-4" /> Aprobar e iniciar trabajo
+                </Button>
+              </>
             )}
 
             {order.status === "in_progress" && (
-              <Button onClick={() => setIsCompleteModalOpen(true)}>
-                <CheckCircle2 className="size-4" /> Completar orden
+              <>
+                <Button
+                  variant="outline"
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("wait_parts")}
+                >
+                  <PauseCircle className="size-4" /> Esperando repuestos
+                </Button>
+                <Button onClick={() => setIsCompleteModalOpen(true)}>
+                  <CheckCircle2 className="size-4" /> Marcar terminado
+                </Button>
+              </>
+            )}
+
+            {order.status === "waiting_parts" && (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("re_quote")}
+                >
+                  <RotateCcw className="size-4" /> Ajustar presupuesto
+                </Button>
+                <Button
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("resume")}
+                >
+                  <Play className="size-4" /> Reanudar trabajo
+                </Button>
+              </>
+            )}
+
+            {order.status === "completed" && (
+              <Button
+                disabled={isTransitionSubmitting}
+                onClick={() => setPendingTransition("deliver")}
+              >
+                <Car className="size-4" /> Registrar entrega al cliente
               </Button>
             )}
 
@@ -276,24 +450,57 @@ export const OrderWorkspacePage = () => {
 
       <OrderProgressBar status={order.status} />
 
-      {/* Si la orden ya está cerrada o cancelada, se muestra directamente en formato Informe */}
+      {/* Si la orden ya está terminada, entregada o cancelada, se muestra en formato Informe */}
       {isClosed ? (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Informe de Orden Cerrada</CardTitle>
-              <CardDescription>
-                Esta orden ya fue {order.status === "completed" ? "completada" : "cancelada"} y no admite modificaciones.
-              </CardDescription>
-            </div>
-            <Button variant="outline" onClick={() => window.print()}>
-              <Printer className="size-4" /> Imprimir informe
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <OrderReportContent order={order} />
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          {order.status === "completed" && (
+            <Card size="sm" className="border-emerald-500/40 bg-emerald-500/5">
+              <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm">
+                  <span className="font-semibold">
+                    Etapa 5 · Trabajo terminado:
+                  </span>{" "}
+                  El vehículo está listo en taller. Cuando el cliente lo retire,
+                  registra la entrega para completar el historial.
+                </p>
+                <Button
+                  size="sm"
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("deliver")}
+                >
+                  <Car className="size-4" /> Registrar entrega al cliente
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Informe de Orden de Trabajo</CardTitle>
+                <CardDescription>
+                  {order.status === "completed" &&
+                    "Trabajo concluido en taller y pendiente de retiro por el cliente."}
+                  {order.status === "delivered" &&
+                    "Orden finalizada y vehículo entregado al propietario."}
+                  {order.status === "cancelled" &&
+                    "Esta orden fue cancelada y no admite modificaciones."}
+                </CardDescription>
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => printWorkOrderSheet(order)}
+              >
+                <Printer className="size-4" /> Imprimir / PDF
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <OrderReportContent order={order} />
+            </CardContent>
+          </Card>
+
+          <OrderStatusTimeline history={order.statusHistory ?? []} />
+        </div>
       ) : (
         <>
           {/* Resumen superior del vehículo, cliente y estado */}
@@ -312,9 +519,20 @@ export const OrderWorkspacePage = () => {
                 </div>
                 <div>
                   <span className="text-muted-foreground">Vehículo: </span>
-                  <span className="font-mono font-semibold">
-                    {order.vehicle?.plate}
-                  </span>{" "}
+                  {order.vehicle?.plate ? (
+                    <button
+                      type="button"
+                      title="Ver ficha clínica del vehículo"
+                      onClick={() =>
+                        navigate(
+                          `/admin/vehicles/${encodeURIComponent(order.vehicle!.plate)}`,
+                        )
+                      }
+                      className="font-mono font-semibold text-primary hover:underline"
+                    >
+                      {order.vehicle.plate}
+                    </button>
+                  ) : null}{" "}
                   <span>
                     {[order.vehicle?.model, order.vehicle?.year]
                       .filter(Boolean)
@@ -340,14 +558,22 @@ export const OrderWorkspacePage = () => {
           </Card>
 
           {/* Guía de la etapa actual */}
-          <Card size="sm" className="border-primary/30 bg-primary/5">
+          <Card
+            size="sm"
+            className={
+              order.status === "waiting_parts"
+                ? "border-orange-500/40 bg-orange-500/5"
+                : "border-primary/30 bg-primary/5"
+            }
+          >
             <CardContent className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-sm">
                 {order.status === "open" && (
                   <p>
-                    <span className="font-semibold">Etapa 1 · Creación:</span>{" "}
+                    <span className="font-semibold">Etapa 1 · Recepción:</span>{" "}
                     Orden registrada. Pasa a <strong>Diagnóstico</strong> para
-                    que el técnico evalúe el vehículo.
+                    evaluar el vehículo o inicia directo si el servicio ya está
+                    acordado.
                   </p>
                 )}
                 {order.status === "diagnosis" && (
@@ -359,30 +585,39 @@ export const OrderWorkspacePage = () => {
                     a <strong>Presupuesto</strong>.
                   </p>
                 )}
-                {(order.status === "pending_approval" ||
-                  order.status === "price") && (
+                {order.status === "pending_approval" && (
                   <p>
                     <span className="font-semibold">
                       Etapa 3 · Presupuesto y aprobación:
                     </span>{" "}
-                    Agrega los servicios a realizar y productos a utilizar. El{" "}
-                    <strong>cliente debe aprobar</strong> el presupuesto antes
-                    de empezar a trabajar.
+                    Agrega servicios y repuestos. El{" "}
+                    <strong>cliente debe aprobar</strong> antes de iniciar, o
+                    puedes regresar a diagnóstico para ajustar.
                   </p>
                 )}
                 {order.status === "in_progress" && (
                   <p>
-                    <span className="font-semibold">Etapa 4 · Trabajando:</span>{" "}
-                    Marca los servicios conforme se realicen y completa la orden
-                    al finalizar.
+                    <span className="font-semibold">Etapa 4 · En taller:</span>{" "}
+                    Marca los servicios conforme se realicen, pausa si faltan
+                    repuestos o marca la orden como terminada al finalizar.
+                  </p>
+                )}
+                {order.status === "waiting_parts" && (
+                  <p>
+                    <span className="font-semibold">
+                      Etapa 4 · En espera de repuestos:
+                    </span>{" "}
+                    El trabajo está pausado temporalmente. Reanuda cuando
+                    lleguen los insumos o ajusta el presupuesto con el cliente.
                   </p>
                 )}
               </div>
+
               {order.status === "open" && (
                 <Button
                   size="sm"
-                  disabled={commands.isDiagnosing}
-                  onClick={() => commands.diagnoseOrder(order.id)}
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("diagnose")}
                 >
                   <Stethoscope className="size-4" /> Pasar a diagnóstico
                 </Button>
@@ -390,25 +625,46 @@ export const OrderWorkspacePage = () => {
               {order.status === "diagnosis" && (
                 <Button
                   size="sm"
-                  disabled={commands.isQuoting}
-                  onClick={() => commands.quoteOrder(order.id)}
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("quote")}
                 >
                   <ArrowRight className="size-4" /> Pasar a presupuesto
                 </Button>
               )}
-              {(order.status === "pending_approval" ||
-                order.status === "price") && (
+              {order.status === "pending_approval" && (
                 <Button
                   size="sm"
-                  disabled={commands.isStarting}
-                  onClick={() => commands.startOrder(order.id)}
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("start")}
                 >
                   <Play className="size-4" /> Cliente aprobó · Iniciar trabajo
                 </Button>
               )}
               {order.status === "in_progress" && (
-                <Button size="sm" onClick={() => setIsCompleteModalOpen(true)}>
-                  <CheckCircle2 className="size-4" /> Completar orden
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isTransitionSubmitting}
+                    onClick={() => setPendingTransition("re_quote")}
+                  >
+                    <RotateCcw className="size-4" /> Re-presupuestar
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setIsCompleteModalOpen(true)}
+                  >
+                    <CheckCircle2 className="size-4" /> Marcar terminado
+                  </Button>
+                </div>
+              )}
+              {order.status === "waiting_parts" && (
+                <Button
+                  size="sm"
+                  disabled={isTransitionSubmitting}
+                  onClick={() => setPendingTransition("resume")}
+                >
+                  <Play className="size-4" /> Reanudar trabajo
                 </Button>
               )}
             </CardContent>
@@ -453,11 +709,13 @@ export const OrderWorkspacePage = () => {
                     </div>
                     <div className="col-span-12 sm:col-span-3">
                       <Field>
-                        <FieldLabel>Título</FieldLabel>
+                        <FieldLabel>Servicio</FieldLabel>
                         <Input
                           value={srvTitle}
-                          onChange={(e) => setSrvTitle(e.target.value)}
-                          placeholder="Opcional"
+                          readOnly
+                          tabIndex={-1}
+                          className="cursor-default bg-muted/60 text-muted-foreground"
+                          placeholder="Personalizado"
                         />
                       </Field>
                     </div>
@@ -515,10 +773,10 @@ export const OrderWorkspacePage = () => {
                                 <div className="col-span-12 sm:col-span-3">
                                   <Input
                                     value={editSrvTitle}
-                                    onChange={(e) =>
-                                      setEditSrvTitle(e.target.value)
-                                    }
-                                    placeholder="Título"
+                                    readOnly
+                                    tabIndex={-1}
+                                    className="cursor-default bg-muted/60 text-muted-foreground"
+                                    placeholder="Personalizado"
                                   />
                                 </div>
                                 <div className="col-span-12 sm:col-span-5">
@@ -565,15 +823,17 @@ export const OrderWorkspacePage = () => {
                             ) : (
                               <>
                                 <div className="flex items-start gap-3">
-                                  <Checkbox
-                                    checked={srv.complete}
-                                    onCheckedChange={(checked) =>
-                                      commands.updateService(order.id, srv.id, {
-                                        complete: Boolean(checked),
-                                      })
-                                    }
-                                    className="mt-1"
-                                  />
+                                  {order.status === "in_progress" && (
+                                    <Checkbox
+                                      checked={srv.complete}
+                                      onCheckedChange={(checked) =>
+                                        commands.updateService(order.id, srv.id, {
+                                          complete: Boolean(checked),
+                                        })
+                                      }
+                                      className="mt-1"
+                                    />
+                                  )}
                                   <div>
                                     {srv.title && (
                                       <p className="font-medium leading-tight">
@@ -797,84 +1057,16 @@ export const OrderWorkspacePage = () => {
               </Card>
             </div>
 
-            {/* Columna derecha: Diagnóstico, Observaciones, Recomendaciones y Descuento */}
+            {/* Columna derecha: Diagnóstico, Notas e Historial de Estados */}
             <div className="space-y-6 lg:col-span-5">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Diagnóstico y Notas Técnicas</CardTitle>
-                  <CardDescription>
-                    Actualiza el diagnóstico, observaciones, recomendaciones y descuento de la orden.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form
-                    onSubmit={handleSaveOrderDetails}
-                    className="space-y-4"
-                  >
-                    <Field>
-                      <FieldLabel>Motivo de ingreso / Falla *</FieldLabel>
-                      <Textarea
-                        rows={2}
-                        value={complaint}
-                        onChange={(e) => setComplaint(e.target.value)}
-                        required
-                      />
-                    </Field>
+              <OrderDetailsFormCard
+                key={`${order.id}-${order.updatedAt}`}
+                order={order}
+                isUpdating={commands.isUpdating}
+                onSave={(data) => commands.updateOrder(order.id, data)}
+              />
 
-                    <Field>
-                      <FieldLabel>Diagnóstico técnico</FieldLabel>
-                      <Textarea
-                        rows={3}
-                        value={diagnosis}
-                        onChange={(e) => setDiagnosis(e.target.value)}
-                        placeholder="Describe el diagnóstico encontrado..."
-                      />
-                    </Field>
-
-                    <Field>
-                      <FieldLabel>Observaciones</FieldLabel>
-                      <Textarea
-                        rows={3}
-                        value={observations}
-                        onChange={(e) => setObservations(e.target.value)}
-                        placeholder="Observaciones adicionales durante el trabajo..."
-                      />
-                    </Field>
-
-                    <Field>
-                      <FieldLabel>Recomendaciones al cliente</FieldLabel>
-                      <Textarea
-                        rows={2}
-                        value={recommendations}
-                        onChange={(e) => setRecommendations(e.target.value)}
-                        placeholder="Próximos mantenimientos o cuidados sugeridos..."
-                      />
-                    </Field>
-
-                    <Field>
-                      <FieldLabel>Descuento (Bs.)</FieldLabel>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={discount}
-                        onChange={(e) => setDiscount(e.target.value)}
-                      />
-                    </Field>
-
-                    <Separator />
-
-                    <div className="flex justify-end">
-                      <Button type="submit" disabled={commands.isUpdating}>
-                        <Save className="size-4" />{" "}
-                        {commands.isUpdating
-                          ? "Guardando..."
-                          : "Guardar cambios"}
-                      </Button>
-                    </div>
-                  </form>
-                </CardContent>
-              </Card>
+              <OrderStatusTimeline history={order.statusHistory ?? []} />
             </div>
           </div>
         </>
@@ -887,14 +1079,31 @@ export const OrderWorkspacePage = () => {
         onClose={() => setIsReportModalOpen(false)}
       />
 
+      {/* Modal para Cambio de Etapa con Nota */}
+      {modalConfig && (
+        <TransitionNoteModal
+          open={Boolean(pendingTransition)}
+          title={modalConfig.title}
+          description={modalConfig.description}
+          noteLabel={modalConfig.noteLabel}
+          notePlaceholder={modalConfig.notePlaceholder}
+          confirmLabel={modalConfig.confirmLabel}
+          requireNote={modalConfig.requireNote}
+          isSubmitting={isTransitionSubmitting}
+          onClose={() => setPendingTransition(null)}
+          onConfirm={handleConfirmTransition}
+        />
+      )}
+
       {/* Modal para Completar Orden */}
       <CompleteOrderModal
         open={isCompleteModalOpen}
         mileageIn={order.mileageIn}
+        pendingServices={services.filter((srv) => !srv.complete)}
         isSubmitting={commands.isCompleting}
         onClose={() => setIsCompleteModalOpen(false)}
-        onConfirm={async (mileageOut) => {
-          if (await commands.completeOrder(order.id, mileageOut)) {
+        onConfirm={async (mileageOut, note) => {
+          if (await commands.completeOrder(order.id, mileageOut, note)) {
             setIsCompleteModalOpen(false);
           }
         }}
@@ -912,5 +1121,104 @@ export const OrderWorkspacePage = () => {
         }}
       />
     </div>
+  );
+};
+
+const OrderDetailsFormCard: FC<{
+  order: WorkOrder;
+  isUpdating: boolean;
+  onSave: (data: UpdateWorkOrderInput) => Promise<boolean>;
+}> = ({ order, isUpdating, onSave }) => {
+  const [complaint, setComplaint] = useState(order.complaint ?? "");
+  const [diagnosis, setDiagnosis] = useState(order.diagnosis ?? "");
+  const [observations, setObservations] = useState(order.observations ?? "");
+  const [recommendations, setRecommendations] = useState(
+    order.recommendations ?? "",
+  );
+  const [discount, setDiscount] = useState(String(Number(order.discount ?? 0)));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await onSave({
+      complaint: complaint.trim(),
+      diagnosis: diagnosis.trim() || null,
+      observations: observations.trim() || null,
+      recommendations: recommendations.trim() || null,
+      discount: Number(discount) || 0,
+    });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Diagnóstico y Notas Técnicas</CardTitle>
+        <CardDescription>
+          Actualiza el diagnóstico, observaciones, recomendaciones y descuento de la orden.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Field>
+            <FieldLabel>Motivo de ingreso / Falla *</FieldLabel>
+            <Textarea
+              rows={2}
+              value={complaint}
+              onChange={(e) => setComplaint(e.target.value)}
+              required
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel>Diagnóstico técnico</FieldLabel>
+            <Textarea
+              rows={3}
+              value={diagnosis}
+              onChange={(e) => setDiagnosis(e.target.value)}
+              placeholder="Describe el diagnóstico encontrado..."
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel>Observaciones</FieldLabel>
+            <Textarea
+              rows={3}
+              value={observations}
+              onChange={(e) => setObservations(e.target.value)}
+              placeholder="Observaciones adicionales durante el trabajo..."
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel>Recomendaciones al cliente</FieldLabel>
+            <Textarea
+              rows={2}
+              value={recommendations}
+              onChange={(e) => setRecommendations(e.target.value)}
+              placeholder="Próximos mantenimientos o cuidados sugeridos..."
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel>Descuento (Bs.)</FieldLabel>
+            <Input
+              type="number"
+              min="0"
+              step="0.01"
+              value={discount}
+              onChange={(e) => setDiscount(e.target.value)}
+            />
+          </Field>
+
+          <Separator />
+
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isUpdating}>
+              <Save className="size-4" />{" "}
+              {isUpdating ? "Guardando..." : "Guardar cambios"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 };

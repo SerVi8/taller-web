@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { orderApi } from "../api/order.api";
 import { orderKeys } from "../model/order.keys";
-import { productKeys, stockKeys } from "@/features/inventory/model/inventory.keys";
+import {
+  productKeys,
+  stockKeys,
+} from "@/features/inventory/model/inventory.keys";
 import type {
   CreateOrderItemInput,
   CreateOrderServiceInput,
@@ -45,7 +48,8 @@ export function useDiagnoseOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: number) => orderApi.diagnose(id),
+    mutationFn: ({ id, note }: { id: number; note?: string | null }) =>
+      orderApi.diagnose(id, note),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: orderKeys.details() }),
@@ -59,7 +63,8 @@ export function useQuoteOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: number) => orderApi.quote(id),
+    mutationFn: ({ id, note }: { id: number; note?: string | null }) =>
+      orderApi.quote(id, note),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: orderKeys.details() }),
@@ -73,7 +78,23 @@ export function useStartOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: number) => orderApi.start(id),
+    mutationFn: ({ id, note }: { id: number; note?: string | null }) =>
+      orderApi.start(id, note),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: orderKeys.details() }),
+        queryClient.invalidateQueries({ queryKey: orderKeys.lists() }),
+      ]);
+    },
+  });
+}
+
+export function useWaitPartsOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, note }: { id: number; note?: string | null }) =>
+      orderApi.waitParts(id, note),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: orderKeys.details() }),
@@ -87,8 +108,30 @@ export function useCompleteOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, mileageOut }: { id: number; mileageOut: number }) =>
-      orderApi.complete(id, mileageOut),
+    mutationFn: ({
+      id,
+      mileageOut,
+      note,
+    }: {
+      id: number;
+      mileageOut: number;
+      note?: string | null;
+    }) => orderApi.complete(id, mileageOut, note),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: orderKeys.details() }),
+        queryClient.invalidateQueries({ queryKey: orderKeys.lists() }),
+      ]);
+    },
+  });
+}
+
+export function useDeliverOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, note }: { id: number; note?: string | null }) =>
+      orderApi.deliver(id, note),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: orderKeys.details() }),

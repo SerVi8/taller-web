@@ -26,19 +26,50 @@ export const orderApi = {
   update: async (id: number, data: UpdateWorkOrderInput): Promise<WorkOrder> =>
     (await api.patch<WorkOrder>(`${ordersUrl}/${id}`, data)).data,
 
-  diagnose: async (id: number): Promise<WorkOrder> =>
-    (await api.post<WorkOrder>(`${ordersUrl}/${id}/diagnose`)).data,
+  diagnose: async (id: number, note?: string | null): Promise<WorkOrder> =>
+    (
+      await api.post<WorkOrder>(`${ordersUrl}/${id}/diagnose`, {
+        note: note ?? undefined,
+      })
+    ).data,
 
-  quote: async (id: number): Promise<WorkOrder> =>
-    (await api.post<WorkOrder>(`${ordersUrl}/${id}/quote`)).data,
+  quote: async (id: number, note?: string | null): Promise<WorkOrder> =>
+    (
+      await api.post<WorkOrder>(`${ordersUrl}/${id}/quote`, {
+        note: note ?? undefined,
+      })
+    ).data,
 
-  start: async (id: number): Promise<WorkOrder> =>
-    (await api.post<WorkOrder>(`${ordersUrl}/${id}/start`)).data,
+  start: async (id: number, note?: string | null): Promise<WorkOrder> =>
+    (
+      await api.post<WorkOrder>(`${ordersUrl}/${id}/start`, {
+        note: note ?? undefined,
+      })
+    ).data,
 
-  complete: async (id: number, mileageOut: number): Promise<WorkOrder> =>
+  waitParts: async (id: number, note?: string | null): Promise<WorkOrder> =>
+    (
+      await api.post<WorkOrder>(`${ordersUrl}/${id}/wait-parts`, {
+        note: note ?? undefined,
+      })
+    ).data,
+
+  complete: async (
+    id: number,
+    mileageOut: number,
+    note?: string | null,
+  ): Promise<WorkOrder> =>
     (
       await api.post<WorkOrder>(`${ordersUrl}/${id}/complete`, {
         mileageOut,
+        note: note ?? undefined,
+      })
+    ).data,
+
+  deliver: async (id: number, note?: string | null): Promise<WorkOrder> =>
+    (
+      await api.post<WorkOrder>(`${ordersUrl}/${id}/deliver`, {
+        note: note ?? undefined,
       })
     ).data,
 

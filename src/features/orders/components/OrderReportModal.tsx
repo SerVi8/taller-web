@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { format } from "date-fns";
-import { CheckCircle2, Clock, Printer, Wrench } from "lucide-react";
+import { Printer, Wrench } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -9,286 +9,251 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { formatMoney } from "@/lib/utils";
-import type { WorkOrder } from "../model/order.types";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import {
+  isOrderClosed,
+  WORK_ORDER_STATUS_LABELS,
+  type WorkOrder,
+} from "../model/order.types";
+import {
+  buildUnifiedOrderLines,
+  isProformaStatus,
+  printWorkOrderSheet,
+} from "../utils/print-order-sheet";
 
 interface OrderReportContentProps {
   order: WorkOrder;
 }
 
 export const OrderReportContent: FC<OrderReportContentProps> = ({ order }) => {
-  const services = order.services ?? [];
-  const items = order.items ?? [];
+  const lines = buildUnifiedOrderLines(order);
 
-  const servicesSubtotal = services.reduce(
+  const servicesSubtotal = (order.services ?? []).reduce(
     (sum, s) => sum + Number(s.price ?? 0),
     0,
   );
-  const itemsSubtotal = items.reduce(
+  const itemsSubtotal = (order.items ?? []).reduce(
     (sum, i) => sum + Number(i.quantity ?? 0) * Number(i.unitPrice ?? 0),
     0,
   );
   const subtotal = servicesSubtotal + itemsSubtotal;
   const discount = Number(order.discount ?? 0);
 
+  const isProforma = isProformaStatus(order.status);
+  const docHeading = isProforma ? "PROFORMA / COTIZACIÓN" : "ORDEN DE TRABAJO";
+  const statusLabel = WORK_ORDER_STATUS_LABELS[order.status] ?? order.status;
+
+  const closedDate = order.deliveredAt
+    ? format(new Date(order.deliveredAt), "dd/MM/yyyy HH:mm")
+    : order.completedAt
+      ? format(new Date(order.completedAt), "dd/MM/yyyy HH:mm")
+      : null;
+
+  const vehicleLabel =
+    [order.vehicle?.model, order.vehicle?.year, order.vehicle?.color]
+      .filter(Boolean)
+      .join(" · ") || "—";
+
   return (
-    <div className="space-y-6 text-sm">
-      {/* Encabezado del informe */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border bg-muted/30 p-4">
+    <div className="rounded-xl border bg-card p-5 text-xs shadow-xs space-y-4">
+      {/* Encabezado estilo Proforma Lubrillantas */}
+      <div className="flex flex-wrap items-stretch justify-between gap-4 border-b-2 border-emerald-700 dark:border-emerald-500 pb-3">
         <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <span className="font-mono text-lg font-bold tracking-tight">
-              {order.code}
-            </span>
-            <OrderStatusBadge status={order.status} />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Ingreso: {format(new Date(order.openedAt), "dd/MM/yyyy HH:mm")}
-            {order.completedAt &&
-              ` · Cierre: ${format(new Date(order.completedAt), "dd/MM/yyyy HH:mm")}`}
+          <h3 className="text-lg font-extrabold tracking-wide text-emerald-800 dark:text-emerald-400">
+            LUBRILLANTAS SUCRE
+          </h3>
+          <p className="text-[11px] font-medium text-foreground/85">
+            Alineado · Balanceado · Taller Mecánico · Venta y montaje de llantas · Cambio de aceite · Escaneado
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Av. Juana Azurduy (Barrio Magisterio) · Sucre, Bolivia
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Total de la Orden</p>
-          <p className="text-xl font-bold text-primary">
-            {formatMoney(order.total)}
-          </p>
+
+        <div className="min-w-48 overflow-hidden rounded-lg border border-emerald-700 dark:border-emerald-500/70 text-center">
+          <div className="bg-emerald-700 px-3 py-1 text-[10px] font-bold tracking-wider text-white">
+            {docHeading}
+          </div>
+          <div className="bg-emerald-500/10 px-3 py-1.5">
+            <p className="font-mono text-sm font-extrabold">{order.code}</p>
+            <p className="text-[11px] text-muted-foreground">
+              Estado: <span className="font-medium text-foreground">{statusLabel}</span>
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Cliente y Vehículo */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <section className="rounded-lg border p-3.5 space-y-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Datos del Cliente
-          </h4>
-          <dl className="space-y-1">
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted-foreground">Nombre:</dt>
-              <dd className="font-medium text-right">
+      {/* Cuadrícula compacta Cliente y Vehículo */}
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full border-collapse text-left text-xs">
+          <tbody>
+            <tr className="border-b bg-muted/50 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <th className="border-r px-2.5 py-1">Cliente</th>
+              <th className="border-r px-2.5 py-1">Teléfono</th>
+              <th className="border-r px-2.5 py-1">Fecha Ingreso</th>
+              <th className="px-2.5 py-1">{closedDate ? "Fecha Cierre" : "Ciudad"}</th>
+            </tr>
+            <tr className="border-b">
+              <td className="border-r px-2.5 py-1.5 font-medium">
                 {order.client?.name ?? "—"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted-foreground">Teléfono:</dt>
-              <dd>{order.client?.phone ?? "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted-foreground">Correo:</dt>
-              <dd>{order.client?.email || "—"}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="rounded-lg border p-3.5 space-y-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Datos del Vehículo
-          </h4>
-          <dl className="space-y-1">
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted-foreground">Placa:</dt>
-              <dd className="font-mono font-semibold">
+              </td>
+              <td className="border-r px-2.5 py-1.5">
+                {order.client?.phone ?? "—"}
+              </td>
+              <td className="border-r px-2.5 py-1.5">
+                {format(new Date(order.openedAt), "dd/MM/yyyy HH:mm")}
+              </td>
+              <td className="px-2.5 py-1.5">{closedDate ?? "Sucre"}</td>
+            </tr>
+            <tr className="border-b bg-muted/50 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <th className="border-r px-2.5 py-1">Vehículo</th>
+              <th className="border-r px-2.5 py-1">Placa</th>
+              <th className="border-r px-2.5 py-1">Kilometraje</th>
+              <th className="px-2.5 py-1">Correo</th>
+            </tr>
+            <tr>
+              <td className="border-r px-2.5 py-1.5">{vehicleLabel}</td>
+              <td className="border-r px-2.5 py-1.5 font-mono font-bold">
                 {order.vehicle?.plate ?? "—"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted-foreground">Vehículo:</dt>
-              <dd className="text-right">
-                {[
-                  order.vehicle?.model,
-                  order.vehicle?.year,
-                  order.vehicle?.color,
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || "—"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted-foreground">Kilometraje:</dt>
-              <dd>
+              </td>
+              <td className="border-r px-2.5 py-1.5">
                 {order.mileageIn.toLocaleString("es-BO")} km
                 {order.mileageOut !== null &&
                   ` → ${order.mileageOut.toLocaleString("es-BO")} km`}
-              </dd>
-            </div>
-          </dl>
-        </section>
+              </td>
+              <td className="px-2.5 py-1.5">{order.client?.email || "—"}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      {/* Informe Técnico: Motivo, Diagnóstico, Observaciones y Recomendaciones */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border p-3.5 space-y-1">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Motivo de Ingreso / Falla Reportada
-          </h4>
-          <p className="whitespace-pre-wrap text-foreground">
-            {order.complaint || "—"}
+      {/* Motivo y Diagnóstico compactos */}
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="rounded-md border bg-muted/20 px-3 py-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Motivo de Ingreso / Solicitud
           </p>
+          <p className="mt-0.5 text-xs">{order.complaint || "—"}</p>
         </div>
-
-        <div className="rounded-lg border p-3.5 space-y-1">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="rounded-md border bg-muted/20 px-3 py-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             Diagnóstico Técnico
-          </h4>
-          <p className="whitespace-pre-wrap text-foreground">
-            {order.diagnosis || "Sin diagnóstico registrado."}
           </p>
-        </div>
-
-        <div className="rounded-lg border p-3.5 space-y-1">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Observaciones
-          </h4>
-          <p className="whitespace-pre-wrap text-foreground">
-            {order.observations || "Sin observaciones."}
-          </p>
-        </div>
-
-        <div className="rounded-lg border p-3.5 space-y-1">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Recomendaciones al Cliente
-          </h4>
-          <p className="whitespace-pre-wrap text-foreground">
-            {order.recommendations || "Sin recomendaciones."}
+          <p className="mt-0.5 text-xs">
+            {order.diagnosis || "Pendiente / Según revisión en taller"}
           </p>
         </div>
       </div>
 
-      {/* Servicios / Mano de Obra */}
-      <section className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Servicios y Mano de Obra ({services.length})
-        </h4>
-        {services.length === 0 ? (
-          <p className="rounded-lg border p-3 text-center text-muted-foreground">
-            No se registraron servicios en esta orden.
-          </p>
-        ) : (
-          <div className="overflow-hidden rounded-lg border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2">Servicio / Descripción</th>
-                  <th className="px-3 py-2 w-28">Estado</th>
-                  <th className="px-3 py-2 text-right w-32">Precio</th>
+      {/* Tabla unificada de Servicios y Repuestos estilo Proforma */}
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full border-collapse text-left text-xs">
+          <thead className="bg-emerald-800 text-[10px] font-semibold uppercase tracking-wide text-white">
+            <tr>
+              <th className="px-2.5 py-1.5 text-center w-9">#</th>
+              <th className="px-2.5 py-1.5 w-24">Código</th>
+              <th className="px-2.5 py-1.5">Descripción (Servicios y Repuestos)</th>
+              <th className="px-2.5 py-1.5 text-center w-14">Cant.</th>
+              <th className="px-2.5 py-1.5 text-center w-16">Unid.</th>
+              <th className="px-2.5 py-1.5 text-right w-24">P. Unit.</th>
+              <th className="px-2.5 py-1.5 text-right w-24">Total</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {lines.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={7}
+                  className="px-3 py-5 text-center text-muted-foreground"
+                >
+                  Sin servicios ni repuestos registrados en esta orden.
+                </td>
+              </tr>
+            ) : (
+              lines.map((line) => (
+                <tr key={`${line.kind}-${line.index}`} className="even:bg-muted/20">
+                  <td className="px-2.5 py-1.5 text-center text-muted-foreground">
+                    {line.index}
+                  </td>
+                  <td className="px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground">
+                    {line.code}
+                  </td>
+                  <td className="px-2.5 py-1.5">
+                    <span className="font-medium">{line.title}</span>
+                    {line.subtitle && (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        — {line.subtitle}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-2.5 py-1.5 text-center">{line.quantity}</td>
+                  <td className="px-2.5 py-1.5 text-center text-muted-foreground">
+                    {line.unit}
+                  </td>
+                  <td className="px-2.5 py-1.5 text-right">
+                    {formatMoney(line.unitPrice)}
+                  </td>
+                  <td className="px-2.5 py-1.5 text-right font-semibold">
+                    {formatMoney(line.subtotal)}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {services.map((srv) => (
-                  <tr key={srv.id}>
-                    <td className="px-3 py-2">
-                      {srv.title && (
-                        <div className="font-medium">{srv.title}</div>
-                      )}
-                      <div className="text-muted-foreground">
-                        {srv.description}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      {srv.complete ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
-                          <CheckCircle2 className="size-3.5" /> Realizado
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-                          <Clock className="size-3.5" /> Pendiente
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right font-medium">
-                      {formatMoney(srv.price)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-      {/* Repuestos / Productos utilizados */}
-      <section className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Repuestos e Insumos ({items.length})
-        </h4>
-        {items.length === 0 ? (
-          <p className="rounded-lg border p-3 text-center text-muted-foreground">
-            No se utilizaron productos de inventario en esta orden.
-          </p>
-        ) : (
-          <div className="overflow-hidden rounded-lg border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2">Producto</th>
-                  <th className="px-3 py-2 text-right w-24">Cant.</th>
-                  <th className="px-3 py-2 text-right w-32">P. Unit.</th>
-                  <th className="px-3 py-2 text-right w-32">Subtotal</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {items.map((item) => {
-                  const lineTotal =
-                    Number(item.quantity ?? 0) * Number(item.unitPrice ?? 0);
-                  return (
-                    <tr key={item.id}>
-                      <td className="px-3 py-2">
-                        <div className="font-medium">
-                          {item.product?.name ?? `Producto #${item.productId}`}
-                        </div>
-                        {item.product?.sku && (
-                          <div className="text-xs text-muted-foreground">
-                            SKU: {item.product.sku}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-right">
-                        {Number(item.quantity)} {item.product?.unit ?? ""}
-                      </td>
-                      <td className="px-3 py-2 text-right">
-                        {formatMoney(item.unitPrice)}
-                      </td>
-                      <td className="px-3 py-2 text-right font-medium">
-                        {formatMoney(lineTotal)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <Separator />
-
-      {/* Resumen Financiero */}
-      <div className="flex justify-end">
-        <div className="w-full max-w-xs space-y-1.5 rounded-lg border bg-muted/20 p-3.5">
-          <div className="flex justify-between text-muted-foreground">
-            <span>Subtotal servicios:</span>
-            <span>{formatMoney(servicesSubtotal)}</span>
-          </div>
-          <div className="flex justify-between text-muted-foreground">
-            <span>Subtotal repuestos:</span>
-            <span>{formatMoney(itemsSubtotal)}</span>
-          </div>
-          <div className="flex justify-between text-muted-foreground">
-            <span>Subtotal:</span>
-            <span>{formatMoney(subtotal)}</span>
-          </div>
-          {discount > 0 && (
-            <div className="flex justify-between text-rose-500">
-              <span>Descuento:</span>
-              <span>- {formatMoney(discount)}</span>
-            </div>
+      {/* Pie: Observaciones/Recomendaciones + Totales */}
+      <div className="grid gap-3 sm:grid-cols-12 items-start">
+        <div className="sm:col-span-7 rounded-md border bg-muted/15 p-2.5 space-y-1 text-[11px]">
+          {order.observations && (
+            <p>
+              <span className="font-semibold">Observaciones: </span>
+              {order.observations}
+            </p>
           )}
-          <Separator className="my-1" />
-          <div className="flex justify-between text-base font-bold">
-            <span>Total a pagar:</span>
-            <span>{formatMoney(order.total)}</span>
+          {order.recommendations && (
+            <p>
+              <span className="font-semibold">Recomendaciones: </span>
+              {order.recommendations}
+            </p>
+          )}
+          {!order.observations && !order.recommendations && (
+            <p className="text-muted-foreground">
+              {isProforma
+                ? "Cotización sujeta a verificación física del vehículo en taller."
+                : "Gracias por su preferencia. Conserve este comprobante para su historial de mantenimiento."}
+            </p>
+          )}
+        </div>
+
+        <div className="sm:col-span-5 overflow-hidden rounded-md border">
+          <div className="divide-y text-xs">
+            <div className="flex justify-between px-3 py-1.5 text-muted-foreground">
+              <span>Subtotal mano de obra:</span>
+              <span>{formatMoney(servicesSubtotal)}</span>
+            </div>
+            <div className="flex justify-between px-3 py-1.5 text-muted-foreground">
+              <span>Subtotal repuestos:</span>
+              <span>{formatMoney(itemsSubtotal)}</span>
+            </div>
+            {discount > 0 && (
+              <>
+                <div className="flex justify-between px-3 py-1.5 text-muted-foreground">
+                  <span>Subtotal:</span>
+                  <span>{formatMoney(subtotal)}</span>
+                </div>
+                <div className="flex justify-between px-3 py-1.5 text-rose-600 dark:text-rose-400">
+                  <span>Descuento:</span>
+                  <span>- {formatMoney(discount)}</span>
+                </div>
+              </>
+            )}
+            <div className="flex justify-between bg-emerald-500/10 px-3 py-2 text-sm font-extrabold text-emerald-800 dark:text-emerald-400">
+              <span>TOTAL (Bs.)</span>
+              <span>{formatMoney(order.total)}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -311,10 +276,7 @@ export const OrderReportModal: FC<OrderReportModalProps> = ({
   onClose,
   onOpenWorkspace,
 }) => {
-  const isEditable =
-    order &&
-    order.status !== "completed" &&
-    order.status !== "cancelled";
+  const isEditable = order && !isOrderClosed(order.status);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -322,11 +284,11 @@ export const OrderReportModal: FC<OrderReportModalProps> = ({
         <DialogHeader>
           <DialogTitle>
             {order
-              ? `Informe de Orden ${order.code}`
-              : "Informe de Orden de Trabajo"}
+              ? `${isProformaStatus(order.status) ? "Proforma" : "Orden de Trabajo"} · ${order.code}`
+              : "Documento de Orden de Trabajo"}
           </DialogTitle>
           <DialogDescription>
-            Resumen técnico de recepción, diagnóstico, servicios y repuestos.
+            Vista previa en formato de una sola hoja lista para imprimir o guardar como PDF.
           </DialogDescription>
         </DialogHeader>
 
@@ -337,20 +299,20 @@ export const OrderReportModal: FC<OrderReportModalProps> = ({
         )}
 
         {order && (
-          <div className="max-h-[75vh] space-y-5 overflow-y-auto pr-1">
+          <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
             <OrderReportContent order={order} />
 
-            <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
               <Button
                 type="button"
-                variant="outline"
-                onClick={() => window.print()}
+                onClick={() => printWorkOrderSheet(order)}
               >
-                <Printer className="size-4" /> Imprimir
+                <Printer className="size-4" /> Imprimir / Guardar PDF
               </Button>
               {isEditable && onOpenWorkspace && (
                 <Button
                   type="button"
+                  variant="outline"
                   onClick={() => {
                     onClose();
                     onOpenWorkspace(order);

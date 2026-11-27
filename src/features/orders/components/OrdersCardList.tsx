@@ -27,8 +27,8 @@ export const OrdersCardList: FC<OrdersCardListProps> = ({
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {orders.map((order) => {
-        const isClosed =
-          order.status === "completed" || order.status === "cancelled";
+        const isFinal =
+          order.status === "delivered" || order.status === "cancelled";
         const vehicleDetails = [
           order.vehicle?.model,
           order.vehicle?.year,
@@ -135,11 +135,15 @@ export const OrdersCardList: FC<OrdersCardListProps> = ({
                 </Button>
                 <Button
                   size="sm"
-                  variant={isClosed ? "outline" : "secondary"}
+                  variant={isFinal ? "outline" : "secondary"}
                   onClick={() => onOpenWorkspace(order)}
                 >
                   <Wrench className="size-4" />{" "}
-                  {isClosed ? "Ver" : "Gestionar"}
+                  {isFinal
+                    ? "Ver"
+                    : order.status === "completed"
+                      ? "Entregar"
+                      : "Gestionar"}
                 </Button>
               </div>
             </CardFooter>

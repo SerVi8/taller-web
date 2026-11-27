@@ -90,8 +90,8 @@ export const OrdersTable: FC<OrdersTableProps> = ({
       header: "",
       className: "w-24 text-right",
       render: (order) => {
-        const isClosed =
-          order.status === "completed" || order.status === "cancelled";
+        const isFinal =
+          order.status === "delivered" || order.status === "cancelled";
         return (
           <div className="flex justify-end gap-1">
             <Button
@@ -104,9 +104,9 @@ export const OrdersTable: FC<OrdersTableProps> = ({
             </Button>
             <Button
               size="icon"
-              variant={isClosed ? "outline" : "secondary"}
+              variant={isFinal ? "outline" : "secondary"}
               title={
-                isClosed ? "Abrir vista completa" : "Gestionar orden de trabajo"
+                isFinal ? "Abrir vista completa" : "Gestionar orden de trabajo"
               }
               onClick={() => onOpenWorkspace(order)}
             >

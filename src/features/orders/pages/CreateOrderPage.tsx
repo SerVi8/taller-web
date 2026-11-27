@@ -42,6 +42,8 @@ export const CreateOrderPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isAlignmentPreset = searchParams.get("preset") === "alignment";
+  const presetClientId = Number(searchParams.get("clientId") || 0);
+  const presetVehicleId = Number(searchParams.get("vehicleId") || 0);
   const { createOrder, isCreating } = useOrderCommands();
   const createClientMutation = useCreateClient();
 
@@ -51,22 +53,27 @@ export const CreateOrderPage = () => {
     string | undefined
   >();
 
+  const baseDefaults = getCreateOrderDefaults();
+  const initialValues: CreateOrderFormValues = {
+    ...baseDefaults,
+    ...(presetClientId > 0 && { clientId: presetClientId }),
+    ...(presetVehicleId > 0 && { vehicleId: presetVehicleId }),
+    ...(isAlignmentPreset && {
+      complaint: "Servicio de alineado y balanceado",
+      services: [
+        {
+          title: "Alineado y Balanceado",
+          description: "Servicio de alineación y balanceo",
+          price: 120,
+          complete: false,
+        },
+      ],
+    }),
+  };
+
   const form = useForm<CreateOrderFormValues>({
     resolver: zodResolver(createOrderFormSchema),
-    defaultValues: isAlignmentPreset
-      ? {
-          ...getCreateOrderDefaults(),
-          complaint: "Servicio de alineado y balanceado",
-          services: [
-            {
-              title: "Alineado y Balanceado",
-              description: "Servicio de alineación y balanceo",
-              price: 120,
-              complete: false,
-            },
-          ],
-        }
-      : getCreateOrderDefaults(),
+    defaultValues: initialValues,
   });
 
   const {
@@ -156,7 +163,12 @@ export const CreateOrderPage = () => {
               </div>
               <ClientPicker
                 value={clientId > 0 ? clientId : undefined}
-                selectedLabel={selectedClientLabel}
+                selectedLabel={
+                  selectedClientLabel ??
+                  (clientDetailQuery.data
+                    ? `${clientDetailQuery.data.name} · ${clientDetailQuery.data.phone}`
+                    : undefined)
+                }
                 onChange={(client) => {
                   if (client) {
                     setSelectedClientLabel(`${client.name} · ${client.phone}`);

@@ -1,4 +1,4 @@
-import { Check, Ban } from "lucide-react";
+import { Check, Ban, PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WorkOrderStatus } from "../model/order.types";
 
@@ -11,7 +11,7 @@ interface OrderStep {
 const STEPS: OrderStep[] = [
   {
     key: "open",
-    label: "1. Creación",
+    label: "1. Recepción",
     description: "Cliente y vehículo",
   },
   {
@@ -22,17 +22,22 @@ const STEPS: OrderStep[] = [
   {
     key: "pending_approval",
     label: "3. Presupuesto",
-    description: "Servicios, productos y aprobación",
+    description: "Aprobación cliente",
   },
   {
     key: "in_progress",
-    label: "4. Trabajando",
-    description: "Ejecución en taller",
+    label: "4. En taller",
+    description: "Ejecución de trabajo",
   },
   {
     key: "completed",
     label: "5. Terminado",
-    description: "Orden finalizada",
+    description: "Listo para entrega",
+  },
+  {
+    key: "delivered",
+    label: "6. Entregado",
+    description: "Vehículo retirado",
   },
 ];
 
@@ -43,12 +48,14 @@ function getStepIndex(status: WorkOrderStatus): number {
     case "diagnosis":
       return 1;
     case "pending_approval":
-    case "price":
       return 2;
     case "in_progress":
+    case "waiting_parts":
       return 3;
     case "completed":
       return 4;
+    case "delivered":
+      return 5;
     case "cancelled":
       return -1;
   }
@@ -60,6 +67,7 @@ interface OrderProgressBarProps {
 
 export function OrderProgressBar({ status }: OrderProgressBarProps) {
   const isCancelled = status === "cancelled";
+  const isWaitingParts = status === "waiting_parts";
   const currentIndex = getStepIndex(status);
   const progressPercent = isCancelled
     ? 0
@@ -75,6 +83,10 @@ export function OrderProgressBar({ status }: OrderProgressBarProps) {
           <span className="inline-flex items-center gap-1 font-medium text-destructive">
             <Ban className="size-3.5" /> Orden cancelada
           </span>
+        ) : isWaitingParts ? (
+          <span className="inline-flex items-center gap-1 font-medium text-orange-600 dark:text-orange-400">
+            <PauseCircle className="size-3.5" /> Pausada · Esperando repuestos
+          </span>
         ) : (
           <span>
             Paso {currentIndex + 1} de {STEPS.length} ({progressPercent}%)
@@ -87,7 +99,11 @@ export function OrderProgressBar({ status }: OrderProgressBarProps) {
         <div
           className={cn(
             "h-full transition-all duration-300",
-            isCancelled ? "w-full bg-destructive/40" : "bg-primary",
+            isCancelled
+              ? "w-full bg-destructive/40"
+              : isWaitingParts
+                ? "bg-orange-500"
+                : "bg-primary",
           )}
           style={!isCancelled ? { width: `${progressPercent}%` } : undefined}
         />
@@ -95,48 +111,70 @@ export function OrderProgressBar({ status }: OrderProgressBarProps) {
 
       {/* Pasos con scroll horizontal en pantallas angostas */}
       <div className="overflow-x-auto pb-1">
-        <div className="grid min-w-[640px] grid-cols-5 gap-3">
+        <div className="grid min-w-[740px] grid-cols-6 gap-2.5">
           {STEPS.map((step, index) => {
-          const isCompleted = !isCancelled && (index < currentIndex || status === "completed");
-          const isCurrent = !isCancelled && index === currentIndex && status !== "completed";
+            const isCompleted =
+              !isCancelled &&
+              (index < currentIndex || status === "delivered");
+            const isCurrent =
+              !isCancelled && index === currentIndex && status !== "delivered";
+            const isPausedStep = isCurrent && isWaitingParts;
 
-          return (
-            <div
-              key={step.key}
-              className={cn(
-                "flex items-start gap-2.5 rounded-lg border p-2.5 transition-colors",
-                isCurrent && "border-primary bg-primary/5",
-                isCompleted && "border-emerald-500/30 bg-emerald-500/5",
-                !isCurrent && !isCompleted && "border-border/60 opacity-65",
-              )}
-            >
+            const stepLabel = isPausedStep ? "4. En espera" : step.label;
+            const stepDesc = isPausedStep
+              ? "Faltan repuestos"
+              : step.description;
+
+            return (
               <div
+                key={step.key}
                 className={cn(
-                  "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                  isCompleted && "bg-emerald-600 text-white",
-                  isCurrent && "bg-primary text-primary-foreground",
-                  !isCurrent && !isCompleted && "bg-muted text-muted-foreground",
+                  "flex items-start gap-2 rounded-lg border p-2.5 transition-colors",
+                  isCurrent && !isPausedStep && "border-primary bg-primary/5",
+                  isPausedStep && "border-orange-500/50 bg-orange-500/10",
+                  isCompleted && "border-emerald-500/30 bg-emerald-500/5",
+                  !isCurrent && !isCompleted && "border-border/60 opacity-65",
                 )}
               >
-                {isCompleted ? <Check className="size-3.5" /> : index + 1}
-              </div>
-              <div className="min-w-0">
-                <p
+                <div
                   className={cn(
-                    "truncate text-xs font-semibold",
-                    isCurrent && "text-primary",
-                    isCompleted && "text-emerald-700 dark:text-emerald-400",
+                    "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                    isCompleted && "bg-emerald-600 text-white",
+                    isCurrent &&
+                      !isPausedStep &&
+                      "bg-primary text-primary-foreground",
+                    isPausedStep && "bg-orange-500 text-white",
+                    !isCurrent &&
+                      !isCompleted &&
+                      "bg-muted text-muted-foreground",
                   )}
                 >
-                  {step.label}
-                </p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {step.description}
-                </p>
+                  {isCompleted ? (
+                    <Check className="size-3.5" />
+                  ) : isPausedStep ? (
+                    <PauseCircle className="size-3.5" />
+                  ) : (
+                    index + 1
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p
+                    className={cn(
+                      "truncate text-xs font-semibold",
+                      isCurrent && !isPausedStep && "text-primary",
+                      isPausedStep && "text-orange-700 dark:text-orange-400",
+                      isCompleted && "text-emerald-700 dark:text-emerald-400",
+                    )}
+                  >
+                    {stepLabel}
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {stepDesc}
+                  </p>
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
         </div>
       </div>
     </div>

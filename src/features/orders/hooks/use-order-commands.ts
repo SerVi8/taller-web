@@ -15,6 +15,7 @@ import {
   useCancelOrder,
   useCompleteOrder,
   useCreateOrder,
+  useDeliverOrder,
   useDiagnoseOrder,
   useQuoteOrder,
   useRemoveOrderItem,
@@ -23,6 +24,7 @@ import {
   useUpdateOrder,
   useUpdateOrderItem,
   useUpdateOrderService,
+  useWaitPartsOrder,
 } from "./use-order-mutations";
 
 export function useOrderCommands() {
@@ -31,7 +33,9 @@ export function useOrderCommands() {
   const diagnoseMutation = useDiagnoseOrder();
   const quoteMutation = useQuoteOrder();
   const startMutation = useStartOrder();
+  const waitPartsMutation = useWaitPartsOrder();
   const completeMutation = useCompleteOrder();
+  const deliverMutation = useDeliverOrder();
   const cancelMutation = useCancelOrder();
 
   const addServiceMutation = useAddOrderService();
@@ -66,9 +70,9 @@ export function useOrderCommands() {
     }
   };
 
-  const diagnoseOrder = async (id: number) => {
+  const diagnoseOrder = async (id: number, note?: string | null) => {
     try {
-      await diagnoseMutation.mutateAsync(id);
+      await diagnoseMutation.mutateAsync({ id, note });
       toastSuccess("Orden enviada a etapa de diagnóstico.");
       return true;
     } catch (error) {
@@ -79,9 +83,9 @@ export function useOrderCommands() {
     }
   };
 
-  const quoteOrder = async (id: number) => {
+  const quoteOrder = async (id: number, note?: string | null) => {
     try {
-      await quoteMutation.mutateAsync(id);
+      await quoteMutation.mutateAsync({ id, note });
       toastSuccess("Orden enviada a presupuesto para aprobación del cliente.");
       return true;
     } catch (error) {
@@ -92,10 +96,10 @@ export function useOrderCommands() {
     }
   };
 
-  const startOrder = async (id: number) => {
+  const startOrder = async (id: number, note?: string | null) => {
     try {
-      await startMutation.mutateAsync(id);
-      toastSuccess("Presupuesto aprobado. Trabajo iniciado.");
+      await startMutation.mutateAsync({ id, note });
+      toastSuccess("Trabajo en curso en taller.");
       return true;
     } catch (error) {
       toastError(getApiErrorMessage(error, "No se pudo iniciar el trabajo."));
@@ -103,13 +107,46 @@ export function useOrderCommands() {
     }
   };
 
-  const completeOrder = async (id: number, mileageOut: number) => {
+  const waitPartsOrder = async (id: number, note?: string | null) => {
     try {
-      await completeMutation.mutateAsync({ id, mileageOut });
-      toastSuccess("Orden completada correctamente.");
+      await waitPartsMutation.mutateAsync({ id, note });
+      toastSuccess("Orden pausada en espera de repuestos.");
+      return true;
+    } catch (error) {
+      toastError(
+        getApiErrorMessage(
+          error,
+          "No se pudo cambiar la orden a espera de repuestos.",
+        ),
+      );
+      return false;
+    }
+  };
+
+  const completeOrder = async (
+    id: number,
+    mileageOut: number,
+    note?: string | null,
+  ) => {
+    try {
+      await completeMutation.mutateAsync({ id, mileageOut, note });
+      toastSuccess("Trabajo terminado. Vehículo listo para entrega.");
       return true;
     } catch (error) {
       toastError(getApiErrorMessage(error, "No se pudo completar la orden."));
+      return false;
+    }
+  };
+
+  const deliverOrder = async (id: number, note?: string | null) => {
+    try {
+      await deliverMutation.mutateAsync({ id, note });
+      toastSuccess("Entrega del vehículo registrada correctamente.");
+      return true;
+    } catch (error) {
+      toastError(
+        getApiErrorMessage(error, "No se pudo registrar la entrega."),
+      );
       return false;
     }
   };
@@ -209,7 +246,9 @@ export function useOrderCommands() {
     diagnoseOrder,
     quoteOrder,
     startOrder,
+    waitPartsOrder,
     completeOrder,
+    deliverOrder,
     cancelOrder,
     addService,
     updateService,
@@ -222,7 +261,9 @@ export function useOrderCommands() {
     isDiagnosing: diagnoseMutation.isPending,
     isQuoting: quoteMutation.isPending,
     isStarting: startMutation.isPending,
+    isWaitingParts: waitPartsMutation.isPending,
     isCompleting: completeMutation.isPending,
+    isDelivering: deliverMutation.isPending,
     isCancelling: cancelMutation.isPending,
     isAddingService: addServiceMutation.isPending,
     isUpdatingService: updateServiceMutation.isPending,

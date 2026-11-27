@@ -9,23 +9,35 @@ export const WORK_ORDER_STATUSES = [
   "open",
   "diagnosis",
   "pending_approval",
-  "price",
   "in_progress",
+  "waiting_parts",
   "completed",
+  "delivered",
   "cancelled",
 ] as const;
 
 export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
 
 export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
-  open: "En creación",
+  open: "Recepción",
   diagnosis: "Diagnóstico",
   pending_approval: "Por aprobar",
-  price: "Cotización",
   in_progress: "Trabajando",
+  waiting_parts: "Esperando repuestos",
   completed: "Terminado",
+  delivered: "Entregado",
   cancelled: "Cancelada",
 };
+
+export const NON_EDITABLE_ORDER_STATUSES: readonly WorkOrderStatus[] = [
+  "completed",
+  "delivered",
+  "cancelled",
+];
+
+export function isOrderClosed(status: WorkOrderStatus): boolean {
+  return NON_EDITABLE_ORDER_STATUSES.includes(status);
+}
 
 export interface WorkOrderServiceItem {
   id: number;
@@ -50,6 +62,21 @@ export interface WorkOrderProductItem {
   updatedAt: string;
 }
 
+export interface WorkOrderStatusHistoryEntry {
+  id: number;
+  workOrderId: number;
+  fromStatus: WorkOrderStatus | null;
+  toStatus: WorkOrderStatus;
+  changedBy: number | null;
+  note: string | null;
+  createdAt: string;
+  changedByUser?: {
+    id: number;
+    name: string;
+    role: string;
+  } | null;
+}
+
 export interface WorkOrder {
   id: number;
   code: string;
@@ -66,12 +93,14 @@ export interface WorkOrder {
   total: number | string;
   openedAt: string;
   completedAt: string | null;
+  deliveredAt: string | null;
   createdAt: string;
   updatedAt: string;
   client?: Client;
   vehicle?: ClientVehicle;
   services?: WorkOrderServiceItem[];
   items?: WorkOrderProductItem[];
+  statusHistory?: WorkOrderStatusHistoryEntry[];
 }
 
 export interface WorkOrderFilters {
