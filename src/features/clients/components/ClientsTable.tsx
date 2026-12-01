@@ -7,12 +7,15 @@ import { DataTable } from "@/components/common/DataTable/DataTable";
 
 type ClienteTableProps = {
   clientes: Client[];
+  canManage?: boolean;
   onView: (cliente: Client) => void;
   onEdit: (cliente: Client) => void;
   onDelete: (cliente: Client) => void;
 };
+
 export const ClientsTable: FC<ClienteTableProps> = ({
   clientes,
+  canManage = true,
   onView,
   onEdit,
   onDelete,
@@ -37,21 +40,32 @@ export const ClientsTable: FC<ClienteTableProps> = ({
       className: "w-12 text-right",
       render: (cliente) => (
         <div className="flex justify-end gap-1">
-          <Button size="icon" variant="ghost" aria-label="Ver detalles" onClick={() => onView(cliente)}><Eye /></Button>
-          <Button
-            size={"icon"}
-            variant={"secondary"}
-            onClick={() => onEdit(cliente)}
-          >
-            <Pencil />
-          </Button>
           <Button
             size="icon"
-            variant="destructive"
-            onClick={() => onDelete(cliente)}
+            variant="ghost"
+            aria-label="Ver detalles"
+            onClick={() => onView(cliente)}
           >
-            <Trash2 />
+            <Eye />
           </Button>
+          {canManage && (
+            <>
+              <Button
+                size="icon"
+                variant="secondary"
+                onClick={() => onEdit(cliente)}
+              >
+                <Pencil />
+              </Button>
+              <Button
+                size="icon"
+                variant="destructive"
+                onClick={() => onDelete(cliente)}
+              >
+                <Trash2 />
+              </Button>
+            </>
+          )}
         </div>
       ),
     },
