@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRoles } from "@/features/roles/hooks/use-roles";
 import {
   createUserFormSchema,
   getCreateUserFormDefaults,
@@ -26,10 +27,9 @@ import {
   type UpdateUserFormValues,
 } from "../model/user.schema";
 import {
-  USER_ROLES,
-  USER_ROLE_LABELS,
+  DEFAULT_USER_ROLES,
+  formatRoleLabel,
   type User,
-  type UserRole,
 } from "../model/user.types";
 
 type UserFormProps = {
@@ -47,10 +47,17 @@ export const UserForm: FC<UserFormProps> = ({
   onCancel,
   isSubmitting = false,
 }) => {
+  const rolesQuery = useRoles();
+  const roleOptions =
+    rolesQuery.data && rolesQuery.data.length > 0
+      ? rolesQuery.data.map((r) => ({ key: r.key, label: r.name }))
+      : DEFAULT_USER_ROLES.map((k) => ({ key: k, label: formatRoleLabel(k) }));
+
   if (user) {
     return (
       <EditUserForm
         user={user}
+        roleOptions={roleOptions}
         onSubmit={onSubmitUpdate}
         onCancel={onCancel}
         isSubmitting={isSubmitting}
@@ -60,6 +67,7 @@ export const UserForm: FC<UserFormProps> = ({
 
   return (
     <CreateUserForm
+      roleOptions={roleOptions}
       onSubmit={onSubmitCreate}
       onCancel={onCancel}
       isSubmitting={isSubmitting}
@@ -68,10 +76,11 @@ export const UserForm: FC<UserFormProps> = ({
 };
 
 const CreateUserForm: FC<{
+  roleOptions: Array<{ key: string; label: string }>;
   onSubmit: (data: CreateUserFormValues) => Promise<void>;
   onCancel: () => void;
   isSubmitting: boolean;
-}> = ({ onSubmit, onCancel, isSubmitting }) => {
+}> = ({ roleOptions, onSubmit, onCancel, isSubmitting }) => {
   const {
     register,
     control,
@@ -81,6 +90,8 @@ const CreateUserForm: FC<{
     resolver: zodResolver(createUserFormSchema),
     defaultValues: getCreateUserFormDefaults(),
   });
+
+  const labelByKey = new Map(roleOptions.map((r) => [r.key, r.label]));
 
   return (
     <form
@@ -131,15 +142,17 @@ const CreateUserForm: FC<{
             render={({ field }) => (
               <Select
                 value={field.value}
-                onValueChange={(val) => field.onChange(val as UserRole)}
+                onValueChange={(val) => field.onChange(val)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue>{USER_ROLE_LABELS[field.value]}</SelectValue>
+                  <SelectValue>
+                    {formatRoleLabel(field.value, labelByKey)}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {USER_ROLES.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {USER_ROLE_LABELS[role]}
+                  {roleOptions.map((r) => (
+                    <SelectItem key={r.key} value={r.key}>
+                      {r.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -164,10 +177,11 @@ const CreateUserForm: FC<{
 
 const EditUserForm: FC<{
   user: User;
+  roleOptions: Array<{ key: string; label: string }>;
   onSubmit: (data: UpdateUserFormValues) => Promise<void>;
   onCancel: () => void;
   isSubmitting: boolean;
-}> = ({ user, onSubmit, onCancel, isSubmitting }) => {
+}> = ({ user, roleOptions, onSubmit, onCancel, isSubmitting }) => {
   const {
     register,
     control,
@@ -182,6 +196,8 @@ const EditUserForm: FC<{
   useEffect(() => {
     reset(getUpdateUserFormDefaults(user));
   }, [user, reset]);
+
+  const labelByKey = new Map(roleOptions.map((r) => [r.key, r.label]));
 
   return (
     <form
@@ -220,15 +236,17 @@ const EditUserForm: FC<{
             render={({ field }) => (
               <Select
                 value={field.value}
-                onValueChange={(val) => field.onChange(val as UserRole)}
+                onValueChange={(val) => field.onChange(val)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue>{USER_ROLE_LABELS[field.value]}</SelectValue>
+                  <SelectValue>
+                    {formatRoleLabel(field.value, labelByKey)}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {USER_ROLES.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {USER_ROLE_LABELS[role]}
+                  {roleOptions.map((r) => (
+                    <SelectItem key={r.key} value={r.key}>
+                      {r.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
