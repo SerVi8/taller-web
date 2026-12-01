@@ -15,7 +15,7 @@ type Props = {
   open: boolean;
   client?: Client;
   isLoading?: boolean;
-  onEdit: (client: Client) => void;
+  onEdit?: (client: Client) => void;
   onClose: () => void;
 };
 
@@ -101,9 +101,13 @@ export const ClientDetailsModal: FC<Props> = ({
                 ))
               )}
             </section>
-            <div className="flex justify-end">
-              <Button onClick={() => onEdit(client)}>Editar información</Button>
-            </div>
+            {onEdit && (
+              <div className="flex justify-end">
+                <Button onClick={() => onEdit(client)}>
+                  Editar información
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </DialogContent>
