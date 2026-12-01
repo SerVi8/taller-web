@@ -47,6 +47,8 @@ export interface IncomeReportSummary {
   totalDiscount: number;
   netRevenue: number;
   grossProfit: number;
+  expensesTotal: number;
+  netProfit: number;
   avgTicket: number;
   inProgressCount: number;
   inProgressTotal: number;

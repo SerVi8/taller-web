@@ -84,7 +84,9 @@ export function exportIncomeReportCsv(report: IncomeReportResponse): void {
     ["Descuentos (Bs.)", summary.totalDiscount.toFixed(2)],
     ["Ingreso neto cobrado (Bs.)", summary.netRevenue.toFixed(2)],
     ["Costo de repuestos usados (Bs.)", summary.itemsCost.toFixed(2)],
-    ["Ganancia bruta estimada (Bs.)", summary.grossProfit.toFixed(2)],
+    ["Ganancia bruta sobre ventas (Bs.)", summary.grossProfit.toFixed(2)],
+    ["Gastos operativos del período (Bs.)", (summary.expensesTotal ?? 0).toFixed(2)],
+    ["Saldo / Utilidad neta final (Bs.)", (summary.netProfit ?? summary.grossProfit).toFixed(2)],
     ["Ticket promedio (Bs.)", summary.avgTicket.toFixed(2)],
     [],
     ["DESGLOSE POR PERÍODO"],
@@ -313,7 +315,7 @@ export function printIncomeReportSheet(report: IncomeReportResponse): void {
       <div class="kpi kpi-highlight">
         <div class="kpi-label">Ganancia Bruta (${marginPct}%)</div>
         <div class="kpi-val">${escapeHtml(formatMoney(summary.grossProfit))}</div>
-        <div class="kpi-foot">Desc. aplicados: ${escapeHtml(formatMoney(summary.totalDiscount))}</div>
+        <div class="kpi-foot">Gastos op.: -${escapeHtml(formatMoney(summary.expensesTotal ?? 0))} · Saldo neto: ${escapeHtml(formatMoney(summary.netProfit ?? summary.grossProfit))}</div>
       </div>
     </div>
 
