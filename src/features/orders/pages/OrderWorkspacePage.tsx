@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileText,
+  MessageCircle,
   PauseCircle,
   Pencil,
   Play,
@@ -35,6 +36,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { ProductPicker } from "@/features/inventory/components/ProductPicker";
 import { ServicePicker } from "@/features/services/components/ServicePicker";
 import { formatMoney } from "@/lib/utils";
@@ -55,6 +57,7 @@ import {
   OrderReportModal,
 } from "../components/OrderReportModal";
 import { printWorkOrderSheet } from "../utils/print-order-sheet";
+import { buildOrderWhatsAppPayload } from "../utils/whatsapp-order-message";
 import {
   CancelOrderModal,
   CompleteOrderModal,
@@ -157,6 +160,9 @@ export const OrderWorkspacePage = () => {
 
   const orderQuery = useOrder(code);
   const commands = useOrderCommands();
+  const { can } = usePermissions();
+  const canCancel = can("orders.cancel");
+  const canDiscount = can("orders.discount");
 
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
@@ -318,6 +324,7 @@ export const OrderWorkspacePage = () => {
   const modalConfig = pendingTransition
     ? TRANSITION_MODAL_CONFIG[pendingTransition]
     : null;
+  const whatsapp = buildOrderWhatsAppPayload(order);
 
   return (
     <div className="space-y-6">
@@ -339,6 +346,26 @@ export const OrderWorkspacePage = () => {
             >
               <FileText className="size-4" /> Vista PDF / Proforma
             </Button>
+
+            {whatsapp.url ? (
+              <Button
+                variant="outline"
+                className="border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-400"
+                onClick={() =>
+                  window.open(whatsapp.url!, "_blank", "noopener,noreferrer")
+                }
+              >
+                <MessageCircle className="size-4" /> {whatsapp.label}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                disabled
+                title="El cliente no tiene un número de teléfono válido para WhatsApp"
+              >
+                <MessageCircle className="size-4" /> Sin teléfono
+              </Button>
+            )}
 
             {order.status === "open" && (
               <>
@@ -436,7 +463,7 @@ export const OrderWorkspacePage = () => {
               </Button>
             )}
 
-            {!isClosed && (
+            {!isClosed && canCancel && (
               <Button
                 variant="destructive"
                 onClick={() => setIsCancelModalOpen(true)}
@@ -463,13 +490,31 @@ export const OrderWorkspacePage = () => {
                   El vehículo está listo en taller. Cuando el cliente lo retire,
                   registra la entrega para completar el historial.
                 </p>
-                <Button
-                  size="sm"
-                  disabled={isTransitionSubmitting}
-                  onClick={() => setPendingTransition("deliver")}
-                >
-                  <Car className="size-4" /> Registrar entrega al cliente
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {whatsapp.url && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-400"
+                      onClick={() =>
+                        window.open(
+                          whatsapp.url!,
+                          "_blank",
+                          "noopener,noreferrer",
+                        )
+                      }
+                    >
+                      <MessageCircle className="size-4" /> Avisar por WhatsApp
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    disabled={isTransitionSubmitting}
+                    onClick={() => setPendingTransition("deliver")}
+                  >
+                    <Car className="size-4" /> Registrar entrega al cliente
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           )}
@@ -1062,6 +1107,7 @@ export const OrderWorkspacePage = () => {
               <OrderDetailsFormCard
                 key={`${order.id}-${order.updatedAt}`}
                 order={order}
+                canDiscount={canDiscount}
                 isUpdating={commands.isUpdating}
                 onSave={(data) => commands.updateOrder(order.id, data)}
               />
@@ -1126,9 +1172,10 @@ export const OrderWorkspacePage = () => {
 
 const OrderDetailsFormCard: FC<{
   order: WorkOrder;
+  canDiscount: boolean;
   isUpdating: boolean;
   onSave: (data: UpdateWorkOrderInput) => Promise<boolean>;
-}> = ({ order, isUpdating, onSave }) => {
+}> = ({ order, canDiscount, isUpdating, onSave }) => {
   const [complaint, setComplaint] = useState(order.complaint ?? "");
   const [diagnosis, setDiagnosis] = useState(order.diagnosis ?? "");
   const [observations, setObservations] = useState(order.observations ?? "");
@@ -1199,12 +1246,26 @@ const OrderDetailsFormCard: FC<{
           </Field>
 
           <Field>
-            <FieldLabel>Descuento (Bs.)</FieldLabel>
+            <FieldLabel>
+              Descuento (Bs.){" "}
+              {!canDiscount && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  (solo perfiles autorizados)
+                </span>
+              )}
+            </FieldLabel>
             <Input
               type="number"
               min="0"
               step="0.01"
               value={discount}
+              readOnly={!canDiscount}
+              tabIndex={canDiscount ? undefined : -1}
+              className={
+                canDiscount
+                  ? undefined
+                  : "cursor-default bg-muted/60 text-muted-foreground"
+              }
               onChange={(e) => setDiscount(e.target.value)}
             />
           </Field>

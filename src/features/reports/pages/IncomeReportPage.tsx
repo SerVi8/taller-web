@@ -13,6 +13,7 @@ import {
   Package,
   Printer,
   TrendingUp,
+  Wallet,
   Wrench,
 } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable/DataTable";
@@ -148,6 +149,8 @@ export const IncomeReportPage = () => {
     totalDiscount: 0,
     netRevenue: 0,
     grossProfit: 0,
+    expensesTotal: 0,
+    netProfit: 0,
     avgTicket: 0,
     inProgressCount: 0,
     inProgressTotal: 0,
@@ -539,6 +542,52 @@ export const IncomeReportPage = () => {
               </CardContent>
             </Card>
           </div>
+
+          {/* Franja de Balance Mensual / Saldo Neto descontando Gastos Operativos */}
+          <Card size="sm" className="border-primary/30 bg-primary/5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-6 text-sm">
+                <div>
+                  <span className="text-muted-foreground">
+                    Ganancia bruta (ventas):{" "}
+                  </span>
+                  <span className="font-semibold">
+                    {formatMoney(summary.grossProfit)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">
+                    Gastos operativos del período:{" "}
+                  </span>
+                  <span className="font-semibold text-rose-600 dark:text-rose-400">
+                    - {formatMoney(summary.expensesTotal)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">
+                    Saldo / Utilidad Neta Final:{" "}
+                  </span>
+                  <span
+                    className={
+                      summary.netProfit >= 0
+                        ? "text-base font-extrabold text-emerald-700 dark:text-emerald-400"
+                        : "text-base font-extrabold text-rose-600 dark:text-rose-400"
+                    }
+                  >
+                    {formatMoney(summary.netProfit)}
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigate("/admin/expenses")}
+              >
+                <Wallet className="size-4" /> Ver gastos del mes
+              </Button>
+            </CardContent>
+          </Card>
 
           {series.length === 0 ? (
             <EmptyState

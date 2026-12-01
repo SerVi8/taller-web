@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { format } from "date-fns";
-import { Printer, Wrench } from "lucide-react";
+import { MessageCircle, Printer, Wrench } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +20,7 @@ import {
   isProformaStatus,
   printWorkOrderSheet,
 } from "../utils/print-order-sheet";
+import { buildOrderWhatsAppPayload } from "../utils/whatsapp-order-message";
 
 interface OrderReportContentProps {
   order: WorkOrder;
@@ -277,6 +278,7 @@ export const OrderReportModal: FC<OrderReportModalProps> = ({
   onOpenWorkspace,
 }) => {
   const isEditable = order && !isOrderClosed(order.status);
+  const whatsapp = order ? buildOrderWhatsAppPayload(order) : null;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -303,6 +305,18 @@ export const OrderReportModal: FC<OrderReportModalProps> = ({
             <OrderReportContent order={order} />
 
             <div className="flex flex-wrap justify-end gap-2 pt-1">
+              {whatsapp?.url && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-400"
+                  onClick={() =>
+                    window.open(whatsapp.url!, "_blank", "noopener,noreferrer")
+                  }
+                >
+                  <MessageCircle className="size-4" /> {whatsapp.label}
+                </Button>
+              )}
               <Button
                 type="button"
                 onClick={() => printWorkOrderSheet(order)}
