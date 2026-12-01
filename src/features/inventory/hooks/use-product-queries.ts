@@ -11,6 +11,15 @@ export function useProducts(filters: ProductFilters) {
   });
 }
 
+export function useLowStockAlerts(enabled = true) {
+  return useQuery({
+    queryKey: productKeys.alerts(),
+    queryFn: () => productApi.getAlerts(),
+    enabled,
+    refetchInterval: 60 * 1000,
+  });
+}
+
 export function useProduct(id: number | undefined) {
   return useQuery({
     queryKey: productKeys.detail(id ?? 0),

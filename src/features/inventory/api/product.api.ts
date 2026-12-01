@@ -1,5 +1,6 @@
 import { api } from "@/lib/http/api-client";
 import type {
+  LowStockAlertsResponse,
   Product,
   ProductFilters,
   ProductInput,
@@ -11,6 +12,9 @@ const productsUrl = "/product";
 export const productApi = {
   list: async (filters: ProductFilters): Promise<ProductsResponse> =>
     (await api.get<ProductsResponse>(productsUrl, { params: filters })).data,
+
+  getAlerts: async (): Promise<LowStockAlertsResponse> =>
+    (await api.get<LowStockAlertsResponse>(`${productsUrl}/alerts`)).data,
 
   getById: async (id: number): Promise<Product> =>
     (await api.get<Product>(`${productsUrl}/${id}`)).data,

@@ -31,6 +31,7 @@ export interface ProductInput {
 export interface ProductFilters {
   q?: string;
   status: "active" | "inactive" | "all";
+  lowStock?: boolean;
   page: number;
   limit: number;
 }
@@ -38,4 +39,21 @@ export interface ProductFilters {
 export interface ProductsResponse {
   data: Product[];
   meta: Pagination;
+}
+
+export interface LowStockAlertItem {
+  id: number;
+  sku: string;
+  name: string;
+  unit: string;
+  stock: number;
+  minStock: number;
+  salePrice: number;
+}
+
+export interface LowStockAlertsResponse {
+  totalAlerts: number;
+  outOfStockCount: number;
+  lowStockCount: number;
+  items: LowStockAlertItem[];
 }

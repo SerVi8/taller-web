@@ -5,6 +5,7 @@ export const productKeys = {
   all: ["product"] as const,
   lists: () => [...productKeys.all, "list"] as const,
   list: (filters: ProductFilters) => [...productKeys.lists(), filters] as const,
+  alerts: () => [...productKeys.lists(), "alerts"] as const,
   details: () => [...productKeys.all, "details"] as const,
   detail: (id: number) => [...productKeys.details(), id] as const,
 };

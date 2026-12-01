@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AppSidebar } from "@/components/common/Sidebar/AppSidebar";
 import { ThemeToggle } from "@/components/common/ThemeToggle/ThemeToggle";
+import { LowStockNotifications } from "@/features/inventory/components/LowStockNotifications";
 
 export function AdminLayout() {
   const navigate = useNavigate();
@@ -47,6 +48,8 @@ export function AdminLayout() {
                 <Home className="size-4" /> Inicio
               </Button>
             )}
+
+            <LowStockNotifications />
 
             <ThemeToggle />
           </div>
