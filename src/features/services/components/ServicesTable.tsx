@@ -9,12 +9,14 @@ import type { Service } from "../model/service.types";
 
 type ServicesTableProps = {
   services: Service[];
+  canManage?: boolean;
   onEdit: (service: Service) => void;
   onDelete: (service: Service) => void;
 };
 
 export const ServicesTable: FC<ServicesTableProps> = ({
   services,
+  canManage = true,
   onEdit,
   onDelete,
 }) => {
@@ -46,35 +48,39 @@ export const ServicesTable: FC<ServicesTableProps> = ({
         </Badge>
       ),
     },
-    {
-      key: "acciones",
-      header: "",
-      className: "w-24 text-right",
-      render: (service) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            size="icon"
-            variant="secondary"
-            title="Editar servicio"
-            aria-label="Editar servicio"
-            onClick={() => onEdit(service)}
-          >
-            <Pencil />
-          </Button>
-          {service.active && (
-            <Button
-              size="icon"
-              variant="destructive"
-              title="Desactivar servicio"
-              aria-label="Desactivar servicio"
-              onClick={() => onDelete(service)}
-            >
-              <Trash2 />
-            </Button>
-          )}
-        </div>
-      ),
-    },
+    ...(canManage
+      ? [
+          {
+            key: "acciones",
+            header: "",
+            className: "w-24 text-right",
+            render: (service: Service) => (
+              <div className="flex justify-end gap-1">
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  title="Editar servicio"
+                  aria-label="Editar servicio"
+                  onClick={() => onEdit(service)}
+                >
+                  <Pencil />
+                </Button>
+                {service.active && (
+                  <Button
+                    size="icon"
+                    variant="destructive"
+                    title="Desactivar servicio"
+                    aria-label="Desactivar servicio"
+                    onClick={() => onDelete(service)}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (

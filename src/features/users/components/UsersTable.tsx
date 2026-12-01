@@ -4,7 +4,8 @@ import { DataTable } from "@/components/common/DataTable/DataTable";
 import type { DataTableColumn } from "@/components/common/DataTable/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { USER_ROLE_LABELS, type User } from "../model/user.types";
+import { useRoles } from "@/features/roles/hooks/use-roles";
+import { formatRoleLabel, type User } from "../model/user.types";
 
 type UsersTableProps = {
   users: User[];
@@ -19,6 +20,11 @@ export const UsersTable: FC<UsersTableProps> = ({
   onChangePassword,
   onDelete,
 }) => {
+  const rolesQuery = useRoles();
+  const labelByKey = new Map(
+    (rolesQuery.data ?? []).map((r) => [r.key, r.name]),
+  );
+
   const columns: DataTableColumn<User>[] = [
     {
       key: "name",
@@ -33,7 +39,7 @@ export const UsersTable: FC<UsersTableProps> = ({
       header: "Rol",
       render: (user) => (
         <Badge variant={user.role === "admin" ? "default" : "secondary"}>
-          {USER_ROLE_LABELS[user.role]}
+          {formatRoleLabel(user.role, labelByKey)}
         </Badge>
       ),
     },

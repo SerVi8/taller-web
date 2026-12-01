@@ -1,4 +1,5 @@
-import { Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Plus, ShieldCheck } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog/ConfirmDialog";
 import { Pagination } from "@/components/common/DataTable/Pagination";
 import { EmptyState } from "@/components/common/EmptyState/EmptyState";
@@ -14,6 +15,7 @@ import { UsersTable } from "../components/UsersTable";
 import { useUsersPage } from "../hooks/useUsersPage";
 
 export const UsersPage = () => {
+  const navigate = useNavigate();
   const page = useUsersPage();
   const { list, dialogs, usersQuery } = page;
 
@@ -46,9 +48,17 @@ export const UsersPage = () => {
         title="Usuarios"
         description="Gestiona las cuentas de acceso y roles del personal del taller."
         action={
-          <Button onClick={dialogs.openCreate}>
-            <Plus /> Nuevo usuario
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => navigate("/admin/roles")}
+            >
+              <ShieldCheck className="size-4" /> Roles y permisos
+            </Button>
+            <Button onClick={dialogs.openCreate}>
+              <Plus /> Nuevo usuario
+            </Button>
+          </div>
         }
       />
 

@@ -6,21 +6,25 @@ import {
   Home,
   ShieldCheck,
   Wrench,
+  Wallet,
   BarChart3,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
+import type { PermissionKey } from "@/features/auth/model/auth.types";
 
 export interface NavSubItem {
   title: string;
   url: string;
+  permission?: PermissionKey;
 }
 
 export interface NavItem {
   title: string;
   icon: LucideIcon;
-  url?: string; // enlace directo
-  items?: NavSubItem[]; // si existe, es un grupo colapsable
+  url?: string;
+  permission?: PermissionKey;
+  items?: NavSubItem[];
 }
 
 export const mainNavigation: NavItem[] = [
@@ -29,25 +33,23 @@ export const mainNavigation: NavItem[] = [
     url: "/admin",
     icon: Home,
   },
-  /* {
-    title: "Dashboard",
-    url: "/admin/dashboard",
-    icon: LayoutDashboard,
-  }, */
   {
     title: "Órdenes de trabajo",
     url: "/admin/orders",
     icon: ClipboardList,
+    permission: "orders.view",
   },
   {
     title: "Clientes",
     url: "/admin/clients",
     icon: Users,
+    permission: "clients.view",
   },
   {
     title: "Vehículos",
     url: "/admin/vehicles",
     icon: Car,
+    permission: "clients.view",
   },
   {
     title: "Inventario",
@@ -56,22 +58,26 @@ export const mainNavigation: NavItem[] = [
       {
         title: "Productos",
         url: "/admin/inventory/products",
+        permission: "inventory.view",
       },
       {
         title: "Movimiento",
         url: "/admin/inventory/movements",
+        permission: "inventory.view",
       },
     ],
-  },
-  {
-    title: "Usuarios",
-    url: "/admin/users",
-    icon: ShieldCheck,
   },
   {
     title: "Servicios",
     url: "/admin/services",
     icon: Wrench,
+    permission: "services.view",
+  },
+  {
+    title: "Gastos del mes",
+    url: "/admin/expenses",
+    icon: Wallet,
+    permission: "expenses.manage",
   },
   {
     title: "Reportes",
@@ -80,29 +86,31 @@ export const mainNavigation: NavItem[] = [
       {
         title: "Ingresos y ganancias",
         url: "/admin/reports/income",
+        permission: "reports.income",
       },
       {
         title: "Servicios más usados",
         url: "/admin/reports/services",
+        permission: "reports.services",
       },
     ],
   },
-  /* {
-    title: "Agenda",
-    url: "/admin/agenda",
-    icon: CalendarDays,
-  },
   {
-    title: "Pagos",
-    url: "/admin/payments",
-    icon: CreditCard,
-  }, */
+    title: "Seguridad",
+    icon: ShieldCheck,
+    items: [
+      {
+        title: "Usuarios",
+        url: "/admin/users",
+        permission: "users.manage",
+      },
+      {
+        title: "Roles y permisos",
+        url: "/admin/roles",
+        permission: "users.manage",
+      },
+    ],
+  },
 ];
 
-export const secondaryNavigation = [
-  /* {
-    title: "Configuración",
-    url: "/admin/settings",
-    icon: Settings,
-  }, */
-];
+export const secondaryNavigation = [];

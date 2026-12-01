@@ -1,12 +1,20 @@
 import type { Pagination } from "@/types/api.types";
 
-export const USER_ROLES = ["admin", "mecanico"] as const;
-export type UserRole = (typeof USER_ROLES)[number];
+export const DEFAULT_USER_ROLES = ["admin", "recepcionista", "mecanico"] as const;
+export type UserRole = string;
 
-export const USER_ROLE_LABELS: Record<UserRole, string> = {
+export const FALLBACK_ROLE_LABELS: Record<string, string> = {
   admin: "Administrador",
+  recepcionista: "Recepción / Encargado",
   mecanico: "Mecánico",
 };
+
+export function formatRoleLabel(
+  roleKey: string,
+  rolesMap?: Map<string, string>,
+): string {
+  return rolesMap?.get(roleKey) ?? FALLBACK_ROLE_LABELS[roleKey] ?? roleKey;
+}
 
 export interface User {
   id: number;

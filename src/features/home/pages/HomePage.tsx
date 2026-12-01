@@ -10,6 +10,7 @@ import {
   Wrench,
 } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader/PageHeader";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,6 +22,7 @@ import {
 
 export const HomePage = () => {
   const navigate = useNavigate();
+  const { can } = usePermissions();
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
@@ -30,7 +32,8 @@ export const HomePage = () => {
       />
 
       {/* Acciones principales: Creación de órdenes */}
-      <section className="space-y-3">
+      {can("orders.manage") && (
+        <section className="space-y-3">
         <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
           Recepción de Vehículos
         </h2>
@@ -85,6 +88,7 @@ export const HomePage = () => {
           </Card>
         </div>
       </section>
+      )}
 
       {/* Accesos rápidos a módulos */}
       <section className="space-y-3">

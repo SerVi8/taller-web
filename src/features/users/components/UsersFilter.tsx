@@ -8,9 +8,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRoles } from "@/features/roles/hooks/use-roles";
 import {
-  USER_ROLES,
-  USER_ROLE_LABELS,
+  DEFAULT_USER_ROLES,
+  formatRoleLabel,
   type UserRole,
 } from "../model/user.types";
 
@@ -39,6 +40,14 @@ export const UsersFilter: FC<UsersFilterProps> = ({
   status,
   onStatusChange,
 }) => {
+  const rolesQuery = useRoles();
+  const roleOptions =
+    rolesQuery.data && rolesQuery.data.length > 0
+      ? rolesQuery.data.map((r) => ({ key: r.key, label: r.name }))
+      : DEFAULT_USER_ROLES.map((k) => ({ key: k, label: formatRoleLabel(k) }));
+
+  const labelByKey = new Map(roleOptions.map((r) => [r.key, r.label]));
+
   return (
     <FilterBar>
       <SearchInput
@@ -50,16 +59,18 @@ export const UsersFilter: FC<UsersFilterProps> = ({
         value={role}
         onValueChange={(val) => onRoleChange(val as UserRole | "all")}
       >
-        <SelectTrigger className="w-44">
+        <SelectTrigger className="w-48">
           <SelectValue>
-            {role === "all" ? "Todos los roles" : USER_ROLE_LABELS[role]}
+            {role === "all"
+              ? "Todos los roles"
+              : formatRoleLabel(role, labelByKey)}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Todos los roles</SelectItem>
-          {USER_ROLES.map((r) => (
-            <SelectItem key={r} value={r}>
-              {USER_ROLE_LABELS[r]}
+          {roleOptions.map((r) => (
+            <SelectItem key={r.key} value={r.key}>
+              {r.label}
             </SelectItem>
           ))}
         </SelectContent>

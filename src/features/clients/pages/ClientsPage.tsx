@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/common/ErrorState/ErrorState";
 import { LoadingState } from "@/components/common/LoadingState/LoadingState";
 import { Pagination } from "@/components/common/DataTable/Pagination";
 import { Plus } from "lucide-react";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { ClientsFilter } from "../components/ClientsFilter";
 import { ClientsTable } from "../components/ClientsTable";
 import { ClientDetailsModal } from "../components/ClientDetailsModal";
@@ -15,6 +16,8 @@ import { getApiErrorMessage } from "@/lib/http/get-api-error-message";
 
 export const ClientsPage = () => {
   const page = useClientsPage();
+  const { can } = usePermissions();
+  const canManage = can("clients.manage");
   const { list, dialogs, clientsQuery } = page;
 
   if (clientsQuery.isLoading)
@@ -39,9 +42,11 @@ export const ClientsPage = () => {
         title="Clientes"
         description="Gestiona los clientes registrados en el taller."
         action={
-          <Button onClick={dialogs.openCreate}>
-            <Plus /> Nuevo cliente
-          </Button>
+          canManage ? (
+            <Button onClick={dialogs.openCreate}>
+              <Plus /> Nuevo cliente
+            </Button>
+          ) : undefined
         }
       />
       <ClientsFilter search={list.search} onSearchChange={list.setSearch} />
@@ -53,9 +58,10 @@ export const ClientsPage = () => {
               : "No hay clientes registrados"
           }
           action={
-            !list.search && (
+            !list.search &&
+            canManage && (
               <Button onClick={dialogs.openCreate}>
-                <Plus /> Registrar producto
+                <Plus /> Registrar cliente
               </Button>
             )
           }
@@ -64,6 +70,7 @@ export const ClientsPage = () => {
         <>
           <ClientsTable
             clientes={clients.data}
+            canManage={canManage}
             onView={dialogs.openView}
             onEdit={dialogs.openEdit}
             onDelete={dialogs.openDelete}
@@ -90,7 +97,7 @@ export const ClientsPage = () => {
         open={dialogs.isViewOpen}
         client={page.detailQuery.data}
         isLoading={page.detailQuery.isLoading}
-        onEdit={dialogs.openEdit}
+        onEdit={canManage ? dialogs.openEdit : undefined}
         onClose={dialogs.close}
       />
       <ConfirmDialog

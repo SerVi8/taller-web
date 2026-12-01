@@ -11,15 +11,17 @@ import {
   SidebarMenu,
 } from "@/components/ui/sidebar";
 
-import { mainNavigation } from "@/config/navigation";
+import { mainNavigation, type NavItem } from "@/config/navigation";
 
 import { useAuth, useLogout } from "@/features/auth/hooks/useAuth";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { NavGroupItem } from "./NavGrupItem";
 import { NavLinkItem } from "./NavLinkItem";
 
 export function AppSidebar() {
   const location = useLocation();
   const { user, isLoading } = useAuth();
+  const { can } = usePermissions();
 
   const logout = useLogout();
 
@@ -34,6 +36,17 @@ export function AppSidebar() {
 
     return location.pathname.startsWith(url);
   };
+
+  const visibleNavigation: NavItem[] = mainNavigation.flatMap((item) => {
+    if (item.items) {
+      const visibleSubs = item.items.filter((sub) => can(sub.permission));
+      if (visibleSubs.length === 0) return [];
+      return [{ ...item, items: visibleSubs }];
+    }
+
+    if (!can(item.permission)) return [];
+    return [item];
+  });
 
   return (
     <Sidebar collapsible="offcanvas">
@@ -58,7 +71,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Principal</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mainNavigation.map((item) =>
+              {visibleNavigation.map((item) =>
                 item.items ? (
                   <NavGroupItem
                     key={item.title}
@@ -76,32 +89,6 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
-        {/* <SidebarGroup>
-          <SidebarGroupLabel>Sistema</SidebarGroupLabel>
-
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {secondaryNavigation.map((item) => {
-                const Icon = item.icon;
-
-                return (
-                  <Link to={item.url} key={item.url}>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        isActive={isActive(item.url)}
-                        tooltip={item.title}
-                      >
-                        <Icon />
-                        <span>{item.title}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  </Link>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup> */}
       </SidebarContent>
 
       <SidebarFooter>
@@ -115,7 +102,7 @@ export function AppSidebar() {
               {user?.name ?? "Cargando..."}
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              {user?.role}
+              {user?.roleName ?? user?.role}
             </p>
           </div>
 

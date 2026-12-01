@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { USER_ROLES, type User } from "./user.types";
+import type { User } from "./user.types";
 
 export const createUserFormSchema = z.object({
   name: z
@@ -17,9 +17,11 @@ export const createUserFormSchema = z.object({
     .string()
     .min(6, "La contraseña debe tener al menos 6 caracteres")
     .max(100, "La contraseña no puede superar los 100 caracteres"),
-  role: z.enum(USER_ROLES, {
-    message: "Selecciona un rol válido",
-  }),
+  role: z
+    .string()
+    .trim()
+    .min(2, "Selecciona un rol válido")
+    .max(50, "Selecciona un rol válido"),
   active: z.boolean(),
 });
 
@@ -35,9 +37,11 @@ export const updateUserFormSchema = z.object({
     .toLowerCase()
     .email("Ingresa un correo electrónico válido")
     .max(150, "El correo no puede superar los 150 caracteres"),
-  role: z.enum(USER_ROLES, {
-    message: "Selecciona un rol válido",
-  }),
+  role: z
+    .string()
+    .trim()
+    .min(2, "Selecciona un rol válido")
+    .max(50, "Selecciona un rol válido"),
   active: z.boolean(),
 });
 

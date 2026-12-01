@@ -7,6 +7,7 @@ import { LoadingState } from "@/components/common/LoadingState/LoadingState";
 import PageHeader from "@/components/common/PageHeader/PageHeader";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/http/get-api-error-message";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { ServiceModal } from "../components/ServiceModal";
 import { ServicesFilter } from "../components/ServicesFilter";
 import { ServicesTable } from "../components/ServicesTable";
@@ -14,6 +15,8 @@ import { useServicesPage } from "../hooks/useServicesPage";
 
 export const ServicesPage = () => {
   const page = useServicesPage();
+  const { can } = usePermissions();
+  const canManage = can("services.manage");
   const { list, dialogs, servicesQuery } = page;
 
   if (servicesQuery.isLoading) {
@@ -43,9 +46,11 @@ export const ServicesPage = () => {
         title="Servicios"
         description="Administra el catálogo de servicios y precios base del taller."
         action={
-          <Button onClick={dialogs.openCreate}>
-            <Plus /> Nuevo servicio
-          </Button>
+          canManage ? (
+            <Button onClick={dialogs.openCreate}>
+              <Plus /> Nuevo servicio
+            </Button>
+          ) : undefined
         }
       />
 
@@ -64,7 +69,8 @@ export const ServicesPage = () => {
               : "No hay servicios registrados"
           }
           action={
-            !hasActiveFilters && (
+            !hasActiveFilters &&
+            canManage && (
               <Button onClick={dialogs.openCreate}>
                 <Plus /> Registrar servicio
               </Button>
@@ -75,6 +81,7 @@ export const ServicesPage = () => {
         <>
           <ServicesTable
             services={services.data}
+            canManage={canManage}
             onEdit={dialogs.openEdit}
             onDelete={dialogs.openDelete}
           />

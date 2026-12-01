@@ -3,7 +3,11 @@ import { AdminLayout } from "../layouts/AdminLayout";
 import { HomePage } from "@/features/home/pages/HomePage";
 import AuthLayout from "../layouts/AuthLayout";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
-import { ProtectedRoute, PublicOnlyRoute } from "./guards";
+import {
+  PermissionRoute,
+  ProtectedRoute,
+  PublicOnlyRoute,
+} from "./guards";
 import { ClientsPage } from "@/features/clients/pages/ClientsPage";
 import { ProductPage } from "@/features/inventory/pages/ProductsPage";
 import { StockMovementsPage } from "@/features/inventory/pages/StockMovementsPage";
@@ -11,7 +15,9 @@ import { OrdersPage } from "@/features/orders/pages/OrdersPage";
 import { CreateOrderPage } from "@/features/orders/pages/CreateOrderPage";
 import { OrderWorkspacePage } from "@/features/orders/pages/OrderWorkspacePage";
 import { UsersPage } from "@/features/users/pages/UsersPage";
+import { RolesPermissionsPage } from "@/features/roles/pages/RolesPermissionsPage";
 import { ServicesPage } from "@/features/services/pages/ServicesPage";
+import { ExpensesPage } from "@/features/expenses/pages/ExpensesPage";
 import { ServicesReportPage } from "@/features/reports/pages/ServicesReportPage";
 import { IncomeReportPage } from "@/features/reports/pages/IncomeReportPage";
 import { VehiclesPage } from "@/features/vehicles/pages/VehiclesPage";
@@ -46,6 +52,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: "orders",
+            element: <PermissionRoute permission="orders.view" />,
             children: [
               {
                 index: true,
@@ -53,7 +60,13 @@ export const routes: RouteObject[] = [
               },
               {
                 path: "new",
-                element: <CreateOrderPage />,
+                element: <PermissionRoute permission="orders.manage" />,
+                children: [
+                  {
+                    index: true,
+                    element: <CreateOrderPage />,
+                  },
+                ],
               },
               {
                 path: ":code",
@@ -63,10 +76,17 @@ export const routes: RouteObject[] = [
           },
           {
             path: "clients",
-            element: <ClientsPage />,
+            element: <PermissionRoute permission="clients.view" />,
+            children: [
+              {
+                index: true,
+                element: <ClientsPage />,
+              },
+            ],
           },
           {
             path: "vehicles",
+            element: <PermissionRoute permission="clients.view" />,
             children: [
               {
                 index: true,
@@ -80,11 +100,43 @@ export const routes: RouteObject[] = [
           },
           {
             path: "users",
-            element: <UsersPage />,
+            element: <PermissionRoute permission="users.manage" />,
+            children: [
+              {
+                index: true,
+                element: <UsersPage />,
+              },
+            ],
+          },
+          {
+            path: "roles",
+            element: <PermissionRoute permission="users.manage" />,
+            children: [
+              {
+                index: true,
+                element: <RolesPermissionsPage />,
+              },
+            ],
           },
           {
             path: "services",
-            element: <ServicesPage />,
+            element: <PermissionRoute permission="services.view" />,
+            children: [
+              {
+                index: true,
+                element: <ServicesPage />,
+              },
+            ],
+          },
+          {
+            path: "expenses",
+            element: <PermissionRoute permission="expenses.manage" />,
+            children: [
+              {
+                index: true,
+                element: <ExpensesPage />,
+              },
+            ],
           },
           {
             path: "reports",
@@ -95,16 +147,29 @@ export const routes: RouteObject[] = [
               },
               {
                 path: "income",
-                element: <IncomeReportPage />,
+                element: <PermissionRoute permission="reports.income" />,
+                children: [
+                  {
+                    index: true,
+                    element: <IncomeReportPage />,
+                  },
+                ],
               },
               {
                 path: "services",
-                element: <ServicesReportPage />,
+                element: <PermissionRoute permission="reports.services" />,
+                children: [
+                  {
+                    index: true,
+                    element: <ServicesReportPage />,
+                  },
+                ],
               },
             ],
           },
           {
             path: "inventory",
+            element: <PermissionRoute permission="inventory.view" />,
             children: [
               {
                 path: "products",
