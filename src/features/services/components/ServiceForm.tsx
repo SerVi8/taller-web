@@ -54,7 +54,7 @@ export const ServiceForm: FC<ServiceFormProps> = ({
     >
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="service-name">Nombre del servicio</FieldLabel>
+          <FieldLabel htmlFor="service-name">Nombre del servicio *</FieldLabel>
           <Input
             id="service-name"
             placeholder="Ej. Cambio de aceite y filtro"
@@ -77,7 +77,7 @@ export const ServiceForm: FC<ServiceFormProps> = ({
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="service-price">Precio base (Bs)</FieldLabel>
+          <FieldLabel htmlFor="service-price">Precio base (Bs) *</FieldLabel>
           <Input
             id="service-price"
             type="number"

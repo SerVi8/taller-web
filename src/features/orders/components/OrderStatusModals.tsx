@@ -83,7 +83,7 @@ const CompleteOrderForm: FC<{
               className="mt-0.5"
             />
             <span>
-              Confirmo terminar la orden de todas formas con servicios pendientes.
+              Confirmo terminar la orden de todas formas con servicios pendientes. *
             </span>
           </label>
         </div>
@@ -214,7 +214,7 @@ const TransitionNoteForm: FC<{
     <form onSubmit={handleSubmit} className="space-y-4">
       <Field data-invalid={Boolean(error)}>
         <FieldLabel>
-          {noteLabel} {requireNote ? "*" : ""}
+          {noteLabel}{requireNote ? " *" : ""}
         </FieldLabel>
         <Textarea
           value={note}

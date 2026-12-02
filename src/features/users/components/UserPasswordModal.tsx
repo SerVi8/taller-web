@@ -81,7 +81,7 @@ export const UserPasswordModal: FC<UserPasswordModalProps> = ({
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="new-password">Nueva contraseña</FieldLabel>
+              <FieldLabel htmlFor="new-password">Nueva contraseña *</FieldLabel>
               <Input
                 id="new-password"
                 type="password"
@@ -94,7 +94,7 @@ export const UserPasswordModal: FC<UserPasswordModalProps> = ({
 
             <Field>
               <FieldLabel htmlFor="confirm-password">
-                Confirmar contraseña
+                Confirmar contraseña *
               </FieldLabel>
               <Input
                 id="confirm-password"

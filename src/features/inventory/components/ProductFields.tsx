@@ -10,10 +10,10 @@ type ProductFieldsProps = {
 };
 
 const fields: FormFields<ProductInput> = [
-  { name: "sku", label: "Código/SKU", placeholder: "ABC123", type: "text" },
+  { name: "sku", label: "Código/SKU *", placeholder: "ABC123", type: "text" },
   {
     name: "name",
-    label: "Nombre",
+    label: "Nombre *",
     placeholder: "Nombre del producto",
     type: "text",
   },
@@ -50,7 +50,7 @@ const fields: FormFields<ProductInput> = [
     min: "0",
     setValueAs: (value: string) => (value === "" ? null : Number(value)),
   },
-  { name: "unit", label: "Unidad", placeholder: "Ej: pza, lt", type: "text" },
+  { name: "unit", label: "Unidad *", placeholder: "Ej: pza, lt", type: "text" },
 ];
 
 export function ProductFields({ showActive }: ProductFieldsProps) {

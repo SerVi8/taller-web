@@ -33,7 +33,7 @@ export function ClientVehicleCard({ index, onRemove }: ClientVehicleCardProps) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field>
-          <FieldLabel>Placa</FieldLabel>
+          <FieldLabel>Placa *</FieldLabel>
           <Input
             {...register(`vehicles.${index}.plate`)}
             placeholder="ABC-123"

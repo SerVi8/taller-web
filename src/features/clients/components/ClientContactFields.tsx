@@ -10,13 +10,13 @@ type ClientContactFieldsProps = {
 const fields = [
   {
     name: "name",
-    label: "Nombre completo",
+    label: "Nombre completo *",
     placeholder: "Nombre del cliente",
     type: "text",
   },
   {
     name: "phone",
-    label: "Teléfono",
+    label: "Teléfono *",
     placeholder: "Ej. 78945612",
     type: "text",
   },

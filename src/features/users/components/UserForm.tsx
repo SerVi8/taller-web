@@ -100,7 +100,7 @@ const CreateUserForm: FC<{
     >
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="name">Nombre de usuario</FieldLabel>
+          <FieldLabel htmlFor="name">Nombre de usuario *</FieldLabel>
           <Input
             id="name"
             placeholder="Ej. juan.perez"
@@ -111,7 +111,7 @@ const CreateUserForm: FC<{
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="email">Correo electrónico</FieldLabel>
+          <FieldLabel htmlFor="email">Correo electrónico *</FieldLabel>
           <Input
             id="email"
             type="email"
@@ -123,7 +123,7 @@ const CreateUserForm: FC<{
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="password">Contraseña</FieldLabel>
+          <FieldLabel htmlFor="password">Contraseña *</FieldLabel>
           <Input
             id="password"
             type="password"
@@ -135,7 +135,7 @@ const CreateUserForm: FC<{
         </Field>
 
         <Field>
-          <FieldLabel>Rol</FieldLabel>
+          <FieldLabel>Rol *</FieldLabel>
           <Controller
             control={control}
             name="role"
@@ -206,7 +206,7 @@ const EditUserForm: FC<{
     >
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="edit-name">Nombre de usuario</FieldLabel>
+          <FieldLabel htmlFor="edit-name">Nombre de usuario *</FieldLabel>
           <Input
             id="edit-name"
             placeholder="Ej. juan.perez"
@@ -217,7 +217,7 @@ const EditUserForm: FC<{
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="edit-email">Correo electrónico</FieldLabel>
+          <FieldLabel htmlFor="edit-email">Correo electrónico *</FieldLabel>
           <Input
             id="edit-email"
             type="email"
@@ -229,7 +229,7 @@ const EditUserForm: FC<{
         </Field>
 
         <Field>
-          <FieldLabel>Rol</FieldLabel>
+          <FieldLabel>Rol *</FieldLabel>
           <Controller
             control={control}
             name="role"

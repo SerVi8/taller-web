@@ -728,7 +728,7 @@ const ExpenseFormInner: FC<{
       </Field>
 
       <Field>
-        <FieldLabel>Método de pago</FieldLabel>
+        <FieldLabel>Método de pago *</FieldLabel>
         <Select
           value={paymentMethod}
           onValueChange={(val) => setPaymentMethod(val as ExpensePaymentMethod)}

@@ -139,7 +139,7 @@ const TRANSITION_MODAL_CONFIG: Record<
     title: "Pausar por espera de repuestos",
     description:
       "Indica qué repuesto o insumo falta para dejar constancia en el historial de la orden.",
-    noteLabel: "Repuestos pendientes *",
+    noteLabel: "Repuestos pendientes",
     notePlaceholder: "Ej. Esperando pastillas de freno traseras...",
     confirmLabel: "Pausar orden",
     requireNote: true,
@@ -958,7 +958,7 @@ export const OrderWorkspacePage = () => {
                     </div>
                     <div className="col-span-4 sm:col-span-2">
                       <Field>
-                        <FieldLabel>Cant.</FieldLabel>
+                        <FieldLabel>Cant. *</FieldLabel>
                         <Input
                           type="number"
                           min="1"

@@ -49,7 +49,7 @@ export function StockEntryItemsFields() {
       </Field>
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="font-medium">Productos</h3>
+          <h3 className="font-medium">Productos *</h3>
           <p className="text-sm text-muted-foreground">
             Agrega los productos que ingresan.
           </p>
@@ -88,7 +88,7 @@ export function StockEntryItemsFields() {
                 name={`items.${index}.productId`}
                 render={({ field: f, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Producto</FieldLabel>
+                    <FieldLabel>Producto *</FieldLabel>
                     <ProductPicker
                       value={f.value || undefined}
                       onChange={(product) => {
@@ -110,7 +110,7 @@ export function StockEntryItemsFields() {
 
             <div className="col-span-5 md:col-span-2">
               <Field data-invalid={!!lineErrors?.quantity}>
-                <FieldLabel>Cantidad</FieldLabel>
+                <FieldLabel>Cantidad *</FieldLabel>
                 <Input
                   type="number"
                   min="0"
@@ -129,7 +129,7 @@ export function StockEntryItemsFields() {
 
             <div className="col-span-5 md:col-span-2">
               <Field data-invalid={!!lineErrors?.unitCost}>
-                <FieldLabel>Costo unit.</FieldLabel>
+                <FieldLabel>Costo unit. *</FieldLabel>
                 <InputGroup>
                   <InputGroupInput
                     type="number"
