@@ -1,4 +1,4 @@
-import { useEffect, type FC } from "react";
+import { useEffect, useState, type FC } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormActions } from "@/components/forms/FormAction";
@@ -31,6 +31,12 @@ import {
   formatRoleLabel,
   type User,
 } from "../model/user.types";
+import {
+  InputGroup,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { Eye, EyeOff } from "lucide-react";
 
 type UserFormProps = {
   user?: User;
@@ -81,6 +87,8 @@ const CreateUserForm: FC<{
   onCancel: () => void;
   isSubmitting: boolean;
 }> = ({ roleOptions, onSubmit, onCancel, isSubmitting }) => {
+  const [hidenPass, setHidenPass] = useState<boolean>(true);
+
   const {
     register,
     control,
@@ -124,13 +132,22 @@ const CreateUserForm: FC<{
 
         <Field>
           <FieldLabel htmlFor="password">Contraseña *</FieldLabel>
-          <Input
-            id="password"
-            type="password"
-            placeholder="Mínimo 6 caracteres"
-            aria-invalid={Boolean(errors.password)}
-            {...register("password")}
-          />
+          <InputGroup>
+            <InputGroupInput
+              id="password"
+              type={hidenPass ? "password" : "text"}
+              placeholder="Mínimo 6 caracteres"
+              aria-invalid={Boolean(errors.password)}
+              {...register("password")}
+            />
+            <InputGroupButton
+              size="icon-xs"
+              className="mr-1"
+              onClick={() => setHidenPass(!hidenPass)}
+            >
+              {hidenPass ? <EyeOff /> : <Eye />}
+            </InputGroupButton>
+          </InputGroup>
           <FieldError errors={[errors.password]} />
         </Field>
 
