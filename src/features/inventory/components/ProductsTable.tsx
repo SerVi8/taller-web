@@ -33,10 +33,10 @@ export const ProductsTable: FC<ProductTableProps> = ({
       key: "name",
       header: "Nombre",
     },
-    {
+    /* {
       key: "unit",
       header: "Unidad",
-    },
+    }, */
     ...(canViewCosts
       ? [
           {
