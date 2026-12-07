@@ -13,7 +13,11 @@ export const productFormSchema = z.object({
     .min(2, "Ingrese el nombre del producto")
     .max(150, "El nombre no puede superar los 150 caracteres"),
   description: z.string().max(200).nullable(),
-  unit: z.string().trim().min(2, "Ingrese la unida del producto").max(20),
+  unit: z
+    .string()
+    .trim()
+    .max(20, "La unidad no puede superar los 20 caracteres")
+    .nullable(),
   costPrice: z.number().nullable(),
   salePrice: z.number().nullable(),
   minStock: z.number().nullable(),

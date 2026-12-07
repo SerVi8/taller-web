@@ -5,7 +5,7 @@ export interface Product {
   sku: string;
   name: string;
   description: string | null;
-  unit: string;
+  unit: string | null;
   costPrice: number;
   salePrice: number;
   stock: number;
@@ -20,7 +20,7 @@ export interface ProductInput {
   sku: string;
   name: string;
   description: string | null;
-  unit: string;
+  unit: string | null;
   costPrice: number | null;
   salePrice: number | null;
   minStock: number | null;
@@ -45,7 +45,7 @@ export interface LowStockAlertItem {
   id: number;
   sku: string;
   name: string;
-  unit: string;
+  unit: string | null;
   stock: number;
   minStock: number;
   salePrice: number;

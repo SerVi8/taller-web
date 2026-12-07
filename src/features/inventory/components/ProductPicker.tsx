@@ -86,9 +86,7 @@ export function ProductPicker({ value, onChange }: Props) {
                     - {p.sku}
                   </span>
                 </div>
-                <CommandShortcut>
-                  {p.stock} {p.unit}
-                </CommandShortcut>
+                <CommandShortcut>{p.stock}</CommandShortcut>
               </CommandItem>
             ))}
           </CommandList>

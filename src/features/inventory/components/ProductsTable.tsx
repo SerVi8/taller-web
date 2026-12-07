@@ -63,7 +63,7 @@ export const ProductsTable: FC<ProductTableProps> = ({
         return (
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">
-              {stock} {product.unit}
+              {stock} {/* {product.unit} */}
             </span>
             {isOut && (
               <Badge variant="destructive" className="gap-1 text-[10px]">

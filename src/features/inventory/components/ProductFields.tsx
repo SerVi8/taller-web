@@ -50,7 +50,7 @@ const fields: FormFields<ProductInput> = [
     min: "0",
     setValueAs: (value: string) => (value === "" ? null : Number(value)),
   },
-  { name: "unit", label: "Unidad *", placeholder: "Ej: pza, lt", type: "text" },
+  { name: "unit", label: "Unidad", placeholder: "Ej: pza, lt", type: "text" },
 ];
 
 export function ProductFields({ showActive }: ProductFieldsProps) {
