@@ -36,7 +36,7 @@ export interface StockMovent {
     id: number;
     name: string;
     sku: string;
-    unit: string;
+    unit: string | null;
   };
 }
 

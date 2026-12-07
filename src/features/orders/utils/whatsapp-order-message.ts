@@ -53,7 +53,7 @@ function buildItemsSummaryLines(order: WorkOrder): string[] {
     const qty = Number(item.quantity ?? 0);
     const subtotal = qty * Number(item.unitPrice ?? 0);
     const name = item.product?.name ?? `Producto #${item.productId}`;
-    lines.push(`• ${name} (${qty} ${item.product?.unit ?? "unid."}): ${formatMoney(subtotal)}`);
+    lines.push(`• ${name} (${qty}): ${formatMoney(subtotal)}`);
   }
 
   return lines;
@@ -143,7 +143,9 @@ export function buildOrderWhatsAppPayload(
         `¡Gracias por su preferencia, *${clientName}*! Desde *Lubrillantas Sucre* confirmamos la entrega de su vehículo *${vehicle}*${kmOut} (Orden *${order.code}*, Total *${totalStr}*).`,
       ];
       if (order.recommendations?.trim()) {
-        parts.push(`*Recomendación para su próximo servicio:* ${order.recommendations.trim()}`);
+        parts.push(
+          `*Recomendación para su próximo servicio:* ${order.recommendations.trim()}`,
+        );
       }
       text = parts.join("\n");
       break;
@@ -175,6 +177,8 @@ export function buildOrderWhatsAppPayload(
     phone,
     label,
     text,
-    url: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : null,
+    url: phone
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+      : null,
   };
 }

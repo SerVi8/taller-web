@@ -50,7 +50,7 @@ export function LowStockNotifications() {
       toastWarning(
         p.stock <= 0
           ? `"${p.name}" se quedó sin stock disponible.`
-          : `"${p.name}" llegó a stock bajo (${p.stock} ${p.unit}, mín. ${p.minStock}).`,
+          : `"${p.name}" llegó a stock bajo (${p.stock} : ""}, mín. ${p.minStock}).`,
       );
     } else if (newlyTriggered.length > 1) {
       toastWarning(
@@ -153,7 +153,8 @@ export function LowStockNotifications() {
                       </p>
                     </div>
                     <p className="mt-0.5 pl-5 font-mono text-[11px] text-muted-foreground">
-                      {item.sku} · Mínimo: {item.minStock} {item.unit}
+                      {item.sku} · Mínimo: {item.minStock}
+                      {item.unit ? ` ${item.unit}` : ""}
                     </p>
                   </div>
 
@@ -165,7 +166,9 @@ export function LowStockNotifications() {
                         "border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300",
                     )}
                   >
-                    {isOut ? "Sin stock" : `${item.stock} ${item.unit}`}
+                    {isOut
+                      ? "Sin stock"
+                      : `${item.stock}${item.unit ? ` ${item.unit}` : ""}`}
                   </Badge>
                 </div>
               );

@@ -183,7 +183,9 @@ export const OrderWorkspacePage = () => {
   const [editSrvPrice, setEditSrvPrice] = useState("");
 
   // Estado para agregar nuevo ítem/repuesto
-  const [newItemProductId, setNewItemProductId] = useState<number | undefined>();
+  const [newItemProductId, setNewItemProductId] = useState<
+    number | undefined
+  >();
   const [newItemQty, setNewItemQty] = useState("1");
   const [newItemPrice, setNewItemPrice] = useState("");
 
@@ -333,10 +335,7 @@ export const OrderWorkspacePage = () => {
         description={`${order.vehicle?.plate ?? ""} · ${order.client?.name ?? ""}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => navigate("/admin/orders")}
-            >
+            <Button variant="outline" onClick={() => navigate("/admin/orders")}>
               <ArrowLeft className="size-4" /> Volver
             </Button>
 
@@ -416,7 +415,8 @@ export const OrderWorkspacePage = () => {
                   disabled={isTransitionSubmitting}
                   onClick={() => setPendingTransition("start")}
                 >
-                  <ClipboardCheck className="size-4" /> Aprobar e iniciar trabajo
+                  <ClipboardCheck className="size-4" /> Aprobar e iniciar
+                  trabajo
                 </Button>
               </>
             )}
@@ -723,7 +723,8 @@ export const OrderWorkspacePage = () => {
                 <CardHeader>
                   <CardTitle>Servicios y Mano de Obra</CardTitle>
                   <CardDescription>
-                    Agrega, marca como completados o edita los trabajos realizados.
+                    Agrega, marca como completados o edita los trabajos
+                    realizados.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -733,7 +734,9 @@ export const OrderWorkspacePage = () => {
                   >
                     <div className="col-span-12">
                       <Field>
-                        <FieldLabel>Servicio del catálogo (opcional)</FieldLabel>
+                        <FieldLabel>
+                          Servicio del catálogo (opcional)
+                        </FieldLabel>
                         <ServicePicker
                           value={srvServiceId}
                           onChange={(service) => {
@@ -872,9 +875,13 @@ export const OrderWorkspacePage = () => {
                                     <Checkbox
                                       checked={srv.complete}
                                       onCheckedChange={(checked) =>
-                                        commands.updateService(order.id, srv.id, {
-                                          complete: Boolean(checked),
-                                        })
+                                        commands.updateService(
+                                          order.id,
+                                          srv.id,
+                                          {
+                                            complete: Boolean(checked),
+                                          },
+                                        )
                                       }
                                       className="mt-1"
                                     />
@@ -936,7 +943,8 @@ export const OrderWorkspacePage = () => {
                 <CardHeader>
                   <CardTitle>Repuestos e Insumos (Inventario)</CardTitle>
                   <CardDescription>
-                    Al agregar, editar o eliminar productos se registra el movimiento de stock automáticamente.
+                    Al agregar, editar o eliminar productos se registra el
+                    movimiento de stock automáticamente.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -1021,7 +1029,7 @@ export const OrderWorkspacePage = () => {
                                   ? `SKU: ${item.product.sku} · `
                                   : ""}
                                 {Number(item.quantity)}{" "}
-                                {item.product?.unit ?? "unid."} ×{" "}
+                                {/* {item.product?.unit || "unid."} */} ×{" "}
                                 {formatMoney(item.unitPrice)}
                               </p>
                             </div>
@@ -1200,7 +1208,8 @@ const OrderDetailsFormCard: FC<{
       <CardHeader>
         <CardTitle>Diagnóstico y Notas Técnicas</CardTitle>
         <CardDescription>
-          Actualiza el diagnóstico, observaciones, recomendaciones y descuento de la orden.
+          Actualiza el diagnóstico, observaciones, recomendaciones y descuento
+          de la orden.
         </CardDescription>
       </CardHeader>
       <CardContent>
