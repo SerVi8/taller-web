@@ -154,7 +154,7 @@ export function LowStockNotifications() {
                     </div>
                     <p className="mt-0.5 pl-5 font-mono text-[11px] text-muted-foreground">
                       {item.sku} · Mínimo: {item.minStock}
-                      {item.unit ? ` ${item.unit}` : ""}
+                      {/* {item.unit ? ` ${item.unit}` : ""} */}
                     </p>
                   </div>
 
@@ -166,9 +166,7 @@ export function LowStockNotifications() {
                         "border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300",
                     )}
                   >
-                    {isOut
-                      ? "Sin stock"
-                      : `${item.stock}${item.unit ? ` ${item.unit}` : ""}`}
+                    {isOut ? "Sin stock" : `${item.stock}`}
                   </Badge>
                 </div>
               );

@@ -64,7 +64,8 @@ export const OrderReportContent: FC<OrderReportContentProps> = ({ order }) => {
             LUBRILLANTAS SUCRE
           </h3>
           <p className="text-[11px] font-medium text-foreground/85">
-            Alineado · Balanceado · Taller Mecánico · Venta y montaje de llantas · Cambio de aceite · Escaneado
+            Alineado · Balanceado · Taller Mecánico · Venta y montaje de llantas
+            · Cambio de aceite · Escaneado
           </p>
           <p className="text-[11px] text-muted-foreground">
             Av. Juana Azurduy (Barrio Magisterio) · Sucre, Bolivia
@@ -78,7 +79,8 @@ export const OrderReportContent: FC<OrderReportContentProps> = ({ order }) => {
           <div className="bg-emerald-500/10 px-3 py-1.5">
             <p className="font-mono text-sm font-extrabold">{order.code}</p>
             <p className="text-[11px] text-muted-foreground">
-              Estado: <span className="font-medium text-foreground">{statusLabel}</span>
+              Estado:{" "}
+              <span className="font-medium text-foreground">{statusLabel}</span>
             </p>
           </div>
         </div>
@@ -92,7 +94,9 @@ export const OrderReportContent: FC<OrderReportContentProps> = ({ order }) => {
               <th className="border-r px-2.5 py-1">Cliente</th>
               <th className="border-r px-2.5 py-1">Teléfono</th>
               <th className="border-r px-2.5 py-1">Fecha Ingreso</th>
-              <th className="px-2.5 py-1">{closedDate ? "Fecha Cierre" : "Ciudad"}</th>
+              <th className="px-2.5 py-1">
+                {closedDate ? "Fecha Cierre" : "Ciudad"}
+              </th>
             </tr>
             <tr className="border-b">
               <td className="border-r px-2.5 py-1.5 font-medium">
@@ -153,9 +157,11 @@ export const OrderReportContent: FC<OrderReportContentProps> = ({ order }) => {
             <tr>
               <th className="px-2.5 py-1.5 text-center w-9">#</th>
               <th className="px-2.5 py-1.5 w-24">Código</th>
-              <th className="px-2.5 py-1.5">Descripción (Servicios y Repuestos)</th>
+              <th className="px-2.5 py-1.5">
+                Descripción (Servicios y Repuestos)
+              </th>
               <th className="px-2.5 py-1.5 text-center w-14">Cant.</th>
-              <th className="px-2.5 py-1.5 text-center w-16">Unid.</th>
+              {/* <th className="px-2.5 py-1.5 text-center w-16">Unid.</th> */}
               <th className="px-2.5 py-1.5 text-right w-24">P. Unit.</th>
               <th className="px-2.5 py-1.5 text-right w-24">Total</th>
             </tr>
@@ -172,7 +178,10 @@ export const OrderReportContent: FC<OrderReportContentProps> = ({ order }) => {
               </tr>
             ) : (
               lines.map((line) => (
-                <tr key={`${line.kind}-${line.index}`} className="even:bg-muted/20">
+                <tr
+                  key={`${line.kind}-${line.index}`}
+                  className="even:bg-muted/20"
+                >
                   <td className="px-2.5 py-1.5 text-center text-muted-foreground">
                     {line.index}
                   </td>
@@ -189,9 +198,9 @@ export const OrderReportContent: FC<OrderReportContentProps> = ({ order }) => {
                     )}
                   </td>
                   <td className="px-2.5 py-1.5 text-center">{line.quantity}</td>
-                  <td className="px-2.5 py-1.5 text-center text-muted-foreground">
+                  {/* <td className="px-2.5 py-1.5 text-center text-muted-foreground">
                     {line.unit}
-                  </td>
+                  </td> */}
                   <td className="px-2.5 py-1.5 text-right">
                     {formatMoney(line.unitPrice)}
                   </td>
@@ -290,7 +299,8 @@ export const OrderReportModal: FC<OrderReportModalProps> = ({
               : "Documento de Orden de Trabajo"}
           </DialogTitle>
           <DialogDescription>
-            Vista previa en formato de una sola hoja lista para imprimir o guardar como PDF.
+            Vista previa en formato de una sola hoja lista para imprimir o
+            guardar como PDF.
           </DialogDescription>
         </DialogHeader>
 
@@ -317,10 +327,7 @@ export const OrderReportModal: FC<OrderReportModalProps> = ({
                   <MessageCircle className="size-4" /> {whatsapp.label}
                 </Button>
               )}
-              <Button
-                type="button"
-                onClick={() => printWorkOrderSheet(order)}
-              >
+              <Button type="button" onClick={() => printWorkOrderSheet(order)}>
                 <Printer className="size-4" /> Imprimir / Guardar PDF
               </Button>
               {isEditable && onOpenWorkspace && (

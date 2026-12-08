@@ -142,7 +142,9 @@ export const VehicleClinicalPage = () => {
               size="sm"
               variant="outline"
               onClick={() =>
-                navigate(`/admin/orders/${summary.lastRecommendation!.orderCode}`)
+                navigate(
+                  `/admin/orders/${summary.lastRecommendation!.orderCode}`,
+                )
               }
             >
               Ver {summary.lastRecommendation.orderCode}
@@ -473,13 +475,15 @@ export const VehicleClinicalPage = () => {
                 <Package className="size-4 text-primary" /> Insumos Habituales
               </CardTitle>
               <CardDescription>
-                Aceites, filtros y repuestos aplicados anteriormente a este vehículo.
+                Aceites, filtros y repuestos aplicados anteriormente a este
+                vehículo.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {summary.frequentProducts.length === 0 ? (
                 <p className="py-3 text-center text-xs text-muted-foreground">
-                  Aún no se han registrado productos de inventario para este vehículo.
+                  Aún no se han registrado productos de inventario para este
+                  vehículo.
                 </p>
               ) : (
                 <div className="divide-y rounded-lg border">
@@ -496,7 +500,7 @@ export const VehicleClinicalPage = () => {
                         </p>
                       </div>
                       <Badge variant="secondary" className="shrink-0">
-                        {prod.totalQuantity} {prod.unit} ({prod.timesUsed}×)
+                        {prod.totalQuantity} ({prod.timesUsed}×)
                       </Badge>
                     </div>
                   ))}

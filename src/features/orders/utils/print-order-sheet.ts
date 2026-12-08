@@ -18,9 +18,7 @@ function escapeHtml(value: string | number | null | undefined): string {
 
 export function isProformaStatus(status: WorkOrderStatus): boolean {
   return (
-    status === "open" ||
-    status === "diagnosis" ||
-    status === "pending_approval"
+    status === "open" || status === "diagnosis" || status === "pending_approval"
   );
 }
 
@@ -144,7 +142,6 @@ export function printWorkOrderSheet(order: WorkOrder): void {
               }
             </td>
             <td class="col-center">${escapeHtml(line.quantity)}</td>
-            <td class="col-center">${escapeHtml(line.unit)}</td>
             <td class="col-right">${escapeHtml(formatMoney(line.unitPrice))}</td>
             <td class="col-right font-semi">${escapeHtml(formatMoney(line.subtotal))}</td>
           </tr>`,
@@ -484,7 +481,6 @@ export function printWorkOrderSheet(order: WorkOrder): void {
           <th style="width: 13%">Código</th>
           <th style="width: 44%; text-align: left">Descripción (Servicios y Repuestos)</th>
           <th style="width: 7%">Cant.</th>
-          <th style="width: 8%">Unid.</th>
           <th style="width: 11%; text-align: right">P. Unit.</th>
           <th style="width: 12%; text-align: right">Total</th>
         </tr>
